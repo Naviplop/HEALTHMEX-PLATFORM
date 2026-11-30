@@ -28,7 +28,7 @@
     "@repo/config-eslint": "workspace:*",
     "@repo/config-typescript": "workspace:*",
     "@repo/contracts": "workspace:*",
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
