@@ -1,0 +1,15 @@
+// Prisma schema for Healthmex Platform
+// PHASE 02: No clinical models yet. Infrastructure setup only.
+// PHASE 03 will add Organization, Clinic, Branch, and other domain models.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Placeholder: no models defined yet
+// Models will be added in PHASE 03

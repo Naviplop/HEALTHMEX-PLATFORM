@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1
+
+ARG NODE_VERSION=22.14.0
+FROM node:${NODE_VERSION}-alpine AS base
+
+WORKDIR /app
+
+RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* .npmrc ./
+RUN pnpm install --frozen-lockfile
+
+FROM base AS builder
+
+WORKDIR /app
+COPY . .
+RUN pnpm build --filter=@healthmex/web
+
+FROM node:${NODE_VERSION}-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
+
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 healthmex
+
+COPY --from=builder /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml* /app/.npmrc ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/apps/web/dist ./apps/web/dist
+
+USER healthmex
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:5173/ || exit 1
+
+EXPOSE 5173
+
+CMD ["node", "apps/web/dist/index.js"]

@@ -1,0 +1,15 @@
+{
+  "extends": "../../packages/config-typescript/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "declarationDir": "./dist",
+    "composite": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/ui.tsbuildinfo",
+    "jsx": "react-jsx",
+    "types": []
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "build", ".turbo", "coverage"]
+}

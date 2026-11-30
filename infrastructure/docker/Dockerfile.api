@@ -1,0 +1,55 @@
+# syntax=docker/dockerfile:1
+
+ARG NODE_VERSION=22.14.0
+FROM node:${NODE_VERSION}-alpine AS base
+
+WORKDIR /app
+
+# Install pnpm
+RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
+
+# Copy lockfile and workspace config
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* .npmrc ./
+
+# Install dependencies (frozen lockfile)
+RUN pnpm install --frozen-lockfile
+
+# Build stage
+FROM base AS builder
+
+WORKDIR /app
+
+# Copy all source files
+COPY . .
+
+# Build all packages and apps
+RUN pnpm build
+
+# Runtime stage
+FROM node:${NODE_VERSION}-alpine AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+RUN corepack enable && corepack prepare pnpm@12.16.1 --activate
+
+# Create non-root user
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 healthmex
+
+# Copy built artifacts
+COPY --from=builder /app/package.json /app/pnpm-workspace.yaml /app/pnpm-lock.yaml* /app/.npmrc ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/apps/api/dist ./apps/api/dist
+
+# Switch to non-root user
+USER healthmex
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3001/api/health || exit 1
+
+EXPOSE 3001
+
+CMD ["node", "apps/api/dist/index.js"]

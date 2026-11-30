@@ -1,0 +1,17 @@
+{
+  "extends": "../../packages/config-typescript/tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/api.tsbuildinfo",
+    "types": ["node"],
+    "paths": {
+      "@repo/contracts": ["../../packages/contracts/src"]
+    }
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "build", ".turbo", "coverage"]
+}

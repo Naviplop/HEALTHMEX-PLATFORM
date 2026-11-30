@@ -1,0 +1,11 @@
+{
+  "name": "@repo/config-typescript",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript configuration for Healthmex Platform",
+  "main": "tsconfig.base.json",
+  "types": "tsconfig.base.json",
+  "publishConfig": {
+    "access": "private"
+  }
+}
