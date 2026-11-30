@@ -3,6 +3,11 @@ import { Type } from "@sinclair/typebox";
 import { validateEnv, config } from "./infrastructure/env.js";
 import { prisma, checkDatabaseConnection } from "./infrastructure/prisma.js";
 import { checkRedisConnection } from "./infrastructure/redis.js";
+import { registerErrorHandler } from "./lib/error.js";
+import { registerTenantMiddleware } from "./tenant/middleware.js";
+import organizationRoutes from "./routes/organization.js";
+import clinicRoutes from "./routes/clinic.js";
+import branchRoutes from "./routes/branch.js";
 
 export function buildApp(opts = {}) {
   validateEnv();
@@ -13,6 +18,17 @@ export function buildApp(opts = {}) {
     },
     ...opts,
   });
+
+  // Register tenant middleware (multitenant security)
+  registerTenantMiddleware(app);
+
+  // Register uniform error handler
+  registerErrorHandler(app);
+
+  // Register domain routes
+  app.register(organizationRoutes);
+  app.register(clinicRoutes);
+  app.register(branchRoutes);
 
   app.get(
     "/api/health",
@@ -81,16 +97,6 @@ export function buildApp(opts = {}) {
       };
     }
   );
-
-  app.setErrorHandler((error, request, reply) => {
-    request.log.error(error);
-    const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
-    reply.status(statusCode).send({
-      error: (error as Error).name,
-      message: (error as Error).message,
-      statusCode,
-    });
-  });
 
   return app;
 }

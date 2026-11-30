@@ -6,6 +6,7 @@
     "declarationDir": "./dist",
     "composite": true,
     "incremental": true,
+    "noEmit": false,
     "tsBuildInfoFile": "./node_modules/.tmp/contracts.tsbuildinfo",
     "types": []
   },

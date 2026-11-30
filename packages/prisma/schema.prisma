@@ -1,6 +1,5 @@
 // Prisma schema for Healthmex Platform
-// PHASE 02: No clinical models yet. Infrastructure setup only.
-// PHASE 03 will add Organization, Clinic, Branch, and other domain models.
+// PHASE 04: Domain models for Organization, Clinic, Branch, User, Membership, Role, Permission, AuditLog
 
 generator client {
   provider = "prisma-client-js"
@@ -11,13 +10,169 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Placeholder: no clinical models defined yet.
-// Clinical models (Organization, Clinic, Branch, etc.) will be added in subsequent phases.
-
 // Infrastructure-only model for connectivity testing.
 // Not a clinical model - used solely to verify database connectivity.
 model HealthCheck {
   id        Int      @id @default(autoincrement())
   checkedAt DateTime @default(now())
   ok        Boolean  @default(true)
+}
+
+// ============================================================
+// Domain models — PHASE 04
+// ============================================================
+
+model Organization {
+  id        String              @id @default(uuid()) @db.Uuid
+  name      String              @unique
+  status    OrganizationStatus  @default(ACTIVE)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  deletedAt DateTime?
+
+  clinics        Clinic[]
+  memberships    OrganizationMembership[]
+  branches       Branch[]
+
+  @@index([status])
+  @@index([deletedAt])
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model Clinic {
+  id          String         @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name        String
+  status      ClinicStatus    @default(ACTIVE)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+
+  branches    Branch[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+enum ClinicStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Branch {
+  id          String         @id @default(uuid()) @db.Uuid
+  clinicId    String         @db.Uuid
+  clinic      Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  organizationId String      @db.Uuid
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name        String
+  status      BranchStatus    @default(ACTIVE)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+
+  @@unique([clinicId, name])
+  @@index([organizationId])
+  @@index([clinicId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+enum BranchStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships OrganizationMembership[]
+
+  @@index([status])
+  @@index([email])
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model OrganizationMembership {
+  id              String              @id @default(uuid()) @db.Uuid
+  userId          String              @db.Uuid
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId  String              @db.Uuid
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role            String
+  status          MembershipStatus    @default(ACTIVE)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@index([userId])
+  @@index([status])
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Role {
+  id          String          @id @default(uuid()) @db.Uuid
+  name        String          @unique
+  description String?
+  permissions RolePermission[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model Permission {
+  id          String          @id @default(uuid()) @db.Uuid
+  name        String          @unique
+  resource    String
+  action      String
+  roles       RolePermission[]
+  createdAt   DateTime        @default(now())
+
+  @@index([resource, action])
+}
+
+model RolePermission {
+  roleId       String   @db.Uuid
+  role         Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String   @db.Uuid
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  grantedAt    DateTime @default(now())
+
+  @@id([roleId, permissionId])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String?  @db.Uuid
+  organizationId String? @db.Uuid
+  action       String
+  entityType   String
+  entityId     String?
+  metadata     Json?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  @@index([organizationId])
+  @@index([createdAt])
+  @@index([action])
 }

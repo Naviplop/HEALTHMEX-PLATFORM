@@ -56,3 +56,6 @@ export const HealthCheckSchema = Type.Object({
 });
 
 export type HealthCheck = Static<typeof HealthCheckSchema>;
+
+// Domain contracts
+export * from "./domain.js";

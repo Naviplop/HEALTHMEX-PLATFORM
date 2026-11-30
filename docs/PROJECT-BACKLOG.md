@@ -88,12 +88,28 @@ None.
 | PH3-007 | Pruebas de infraestructura (PostgreSQL, Redis, BullMQ) | Alta | PHASE 03 | Completado | 8 pruebas pasando en `apps/api/src/infrastructure.test.ts` |
 | PH3-008 | Documentación PHASE-03-INFRASTRUCTURE.md | Media | PHASE 03 | Completado | Guía de inicio, detención, verificación y solución de errores |
 | PH3-009 | Validación de calidad: typecheck, lint, test, build, prisma validate/generate | Crítica | PHASE 03 | Completado | Todos los quality gates pasan en turbo |
-| PH3-010 | Commit y push de cambios PHASE 03 a origin/master | Crítica | PHASE 03 | Pendiente | Cambios en repositorio remoto |
+| PH3-010 | Commit y push de cambios PHASE 03 a origin/master | Crítica | PHASE 03 | Completado | Cambios en repositorio remoto |
+
+## PHASE 04 Domain API Items
+
+| ID | Descripción | Prioridad | Fase | Estado | Criterio de Cierre |
+|----|-------------|-----------|------|--------|-------------------|
+| PH4-001 | Modelos de dominio en schema.prisma (Organization, Clinic, Branch, User, Membership, Role, Permission, AuditLog) | Crítica | PHASE 04 | Completado | `prisma validate` OK, migración aplicada |
+| PH4-002 | Middleware de tenant (resolveTenant, requireTenant, requireSameOrganization) | Crítica | PHASE 04 | Completado | Middleware valida x-organization-id contra DB |
+| PH4-003 | Endpoints CRUD de Organization (POST/GET/PUT/DELETE) | Crítica | PHASE 04 | Completado | 11 pruebas pasando |
+| PH4-004 | Endpoints CRUD de Clinic (POST/GET/PUT/DELETE) | Crítica | PHASE 04 | Completado | 10 pruebas pasando |
+| PH4-005 | Endpoints CRUD de Branch (POST/GET/PUT/DELETE) | Crítica | PHASE 04 | Completado | 7 pruebas pasando |
+| PH4-006 | Pruebas de isolamiento multitenant (IDOR, cross-tenant rejection) | Crítica | PHASE 04 | Completado | 5 pruebas de seguridad pasando |
+| PH4-007 | Logs de auditoría para operaciones de delete | Alta | PHASE 04 | Completado | 1 prueba de auditoría pasando |
+| PH4-008 | Documentación PHASE-04-DOMAIN-API.md | Media | PHASE 04 | Completado | Guía de API, seguridad, endpoints |
+| PH4-009 | Validación de calidad: typecheck, lint, test | Crítica | PHASE 04 | Completado | 41 pruebas pasando, quality gates OK |
+| PH4-010 | Commit y push de cambios PHASE 04 a origin/master | Crítica | PHASE 04 | Pendiente | Cambios en repositorio remoto |
 
 ## Notas
 
 - PHASE 02: Scaffold completo. Todos los items completados (PH2-001 a PH2-020). Listo para aprobación humana.
-- PHASE 03: Infraestructura implementada (PostgreSQL, Redis, Docker Compose, Prisma, BullMQ). Items PH3-001 a PH3-009 completados. PH3-010 pendiente (commit y push).
-- No se implementan modelos clínicos, migraciones de dominio, autenticación, usuarios, pacientes, doctores, citas, asistentes IA, integración OpenAI, procesamiento documental ni notificaciones en PHASE 03.
-- PHASE 03 implementa solo un modelo `HealthCheck` en `schema.prisma` para pruebas de conectividad. Los modelos de dominio se agregarán en fases posteriores.
+- PHASE 03: Infraestructura implementada (PostgreSQL, Redis, Docker Compose, Prisma, BullMQ). Items PH3-001 a PH3-010 completados.
+- PHASE 04: Domain API implementada (Organization, Clinic, Branch CRUD + multitenant security). Items PH4-001 a PH4-009 completados. PH4-010 pendiente (commit y push).
+- No se implementan modelos clínicos, autenticación, usuarios, pacientes, doctores, citas, asistentes IA, integración OpenAI, procesamiento documental ni notificaciones en PHASE 04.
+- PHASE 04 implementa modelos de dominio en `schema.prisma` y API REST con seguridad multitenant basada en `x-organization-id`.
 - Todas las preguntas abiertas OQ-001 a OQ-029 se conservan sin modificación.
