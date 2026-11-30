@@ -1,4 +1,5 @@
-import { buildApp } from "./index.js";
+import { buildApp, prisma } from "./index.js";
+import { closeRedisClient } from "./infrastructure/redis.js";
 
 const app = buildApp();
 
@@ -12,3 +13,14 @@ app.listen({ port, host }, (err) => {
   }
   app.log.info(`Server listening at http://${host}:${port}`);
 });
+
+async function gracefulShutdown(signal: string): Promise<void> {
+  app.log.info(`${signal} received, shutting down gracefully`);
+  await app.close();
+  await closeRedisClient();
+  await prisma.$disconnect();
+  process.exit(0);
+}
+
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));

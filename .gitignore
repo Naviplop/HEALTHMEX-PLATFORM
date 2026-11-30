@@ -49,6 +49,11 @@ turbo
 .env.development.local
 .env.test.local
 .env.production.local
+.env.docker
+.env.docker.local
+.env.docker.development.local
+.env.docker.test.local
+.env.docker.production.local
 
 # pnpm
 .pnpm-store

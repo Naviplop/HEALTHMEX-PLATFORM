@@ -14,9 +14,13 @@
   },
   "dependencies": {
     "@fastify/type-provider-typebox": "^5.1.0",
+    "@prisma/client": "^5.22.0",
+    "@repo/prisma": "workspace:*",
     "@sinclair/typebox": "^0.34.0",
+    "bullmq": "^5.32.0",
     "fastify": "^5.1.0",
     "fastify-plugin": "^5.0.1",
+    "ioredis": "^5.4.1",
     "pino": "^9.5.0",
     "pino-pretty": "^11.3.0"
   },
@@ -25,6 +29,7 @@
     "@repo/config-typescript": "workspace:*",
     "@repo/contracts": "workspace:*",
     "@types/node": "^22.10.0",
+    "dotenv": "^18.0.10",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^3.0.0"

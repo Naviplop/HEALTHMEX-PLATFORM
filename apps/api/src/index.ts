@@ -1,10 +1,15 @@
 import Fastify from "fastify";
 import { Type } from "@sinclair/typebox";
+import { validateEnv, config } from "./infrastructure/env.js";
+import { prisma, checkDatabaseConnection } from "./infrastructure/prisma.js";
+import { checkRedisConnection } from "./infrastructure/redis.js";
 
 export function buildApp(opts = {}) {
+  validateEnv();
+
   const app = Fastify({
     logger: {
-      level: process.env.LOG_LEVEL ?? "info",
+      level: config.logLevel,
     },
     ...opts,
   });
@@ -31,6 +36,52 @@ export function buildApp(opts = {}) {
     }
   );
 
+  app.get(
+    "/api/health/db",
+    {
+      schema: {
+        response: {
+          200: Type.Object({
+            database: Type.String(),
+            connected: Type.Boolean(),
+            timestamp: Type.String(),
+          }),
+        },
+      },
+    },
+    async () => {
+      const connected = await checkDatabaseConnection();
+      return {
+        database: "postgresql",
+        connected,
+        timestamp: new Date().toISOString(),
+      };
+    }
+  );
+
+  app.get(
+    "/api/health/redis",
+    {
+      schema: {
+        response: {
+          200: Type.Object({
+            redis: Type.String(),
+            connected: Type.Boolean(),
+            timestamp: Type.String(),
+          }),
+        },
+      },
+    },
+    async () => {
+      const connected = await checkRedisConnection();
+      return {
+        redis: "redis",
+        connected,
+        timestamp: new Date().toISOString(),
+      };
+    }
+  );
+
   app.setErrorHandler((error, request, reply) => {
     request.log.error(error);
     const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
@@ -44,4 +95,5 @@ export function buildApp(opts = {}) {
   return app;
 }
 
-export { Type };
+export { Type, prisma, config };
+export { checkDatabaseConnection, checkRedisConnection };

@@ -7,7 +7,7 @@
     "composite": true,
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/.tmp/prisma.tsbuildinfo",
-    "types": []
+    "types": ["node"],
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist", "build", ".turbo", "coverage"]

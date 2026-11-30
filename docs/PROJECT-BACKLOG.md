@@ -75,8 +75,25 @@ None.
 | PH2-019 | PHASE-02-SCAFFOLD-REPORT.md | Crítica | PHASE 02 | Pendiente | Reporte entregado para aprobación humana |
 | PH2-020 | .gitignore, .editorconfig, .npmrc, README.md | Media | PHASE 02 | Completado | Archivos de configuración raíz creados |
 
+## PHASE 03 Infrastructure Items
+
+| ID | Descripción | Prioridad | Fase | Estado | Criterio de Cierre |
+|----|-------------|-----------|------|--------|-------------------|
+| PH3-001 | Docker Compose con PostgreSQL + Redis (localhost-only, healthchecks, volúmenes) | Crítica | PHASE 03 | Completado | `docker compose config` válido, puertos 5433/6380, `restart: unless-stopped` |
+| PH3-002 | Archivos de entorno (.env.example, .env.docker.example, .gitignore) | Crítica | PHASE 03 | Completado | Plantillas creadas, archivos reales gitignored |
+| PH3-003 | Paquete @repo/prisma: schema.prisma con HealthCheck, cliente Prisma singleton, migraciones | Crítica | PHASE 03 | Completado | `prisma validate` OK, `prisma generate` OK, cliente accesible vía imports |
+| PH3-004 | Conexión PostgreSQL en apps/api vía Prisma + healthcheck /api/health/db | Crítica | PHASE 03 | Completado | Endpoint responde `connected: true`, prueba SELECT 1 pasa |
+| PH3-005 | Conexión Redis en apps/api vía ioredis + healthcheck /api/health/redis | Crítica | PHASE 03 | Completado | Endpoint responde `connected: true`, prueba PING pasa |
+| PH3-006 | Integración BullMQ en apps/api (Queue, Worker, graceful shutdown) | Alta | PHASE 03 | Completado | Prueba de job pasa, cierre ordenado de conexiones |
+| PH3-007 | Pruebas de infraestructura (PostgreSQL, Redis, BullMQ) | Alta | PHASE 03 | Completado | 8 pruebas pasando en `apps/api/src/infrastructure.test.ts` |
+| PH3-008 | Documentación PHASE-03-INFRASTRUCTURE.md | Media | PHASE 03 | Completado | Guía de inicio, detención, verificación y solución de errores |
+| PH3-009 | Validación de calidad: typecheck, lint, test, build, prisma validate/generate | Crítica | PHASE 03 | Completado | Todos los quality gates pasan en turbo |
+| PH3-010 | Commit y push de cambios PHASE 03 a origin/master | Crítica | PHASE 03 | Pendiente | Cambios en repositorio remoto |
+
 ## Notas
 
-- No se implementan modelos clínicos, migraciones, autenticación, usuarios, pacientes, doctores, citas, asistentes IA, integración OpenAI, procesamiento documental ni notificaciones en PHASE 02.
-- PHASE 03 cubrirá infraestructura (PostgreSQL, Redis, Docker Compose) y modelos de dominio.
+- PHASE 02: Scaffold completo. Todos los items completados (PH2-001 a PH2-020). Listo para aprobación humana.
+- PHASE 03: Infraestructura implementada (PostgreSQL, Redis, Docker Compose, Prisma, BullMQ). Items PH3-001 a PH3-009 completados. PH3-010 pendiente (commit y push).
+- No se implementan modelos clínicos, migraciones de dominio, autenticación, usuarios, pacientes, doctores, citas, asistentes IA, integración OpenAI, procesamiento documental ni notificaciones en PHASE 03.
+- PHASE 03 implementa solo un modelo `HealthCheck` en `schema.prisma` para pruebas de conectividad. Los modelos de dominio se agregarán en fases posteriores.
 - Todas las preguntas abiertas OQ-001 a OQ-029 se conservan sin modificación.

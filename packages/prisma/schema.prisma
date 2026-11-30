@@ -11,5 +11,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Placeholder: no models defined yet
-// Models will be added in PHASE 03
+// Placeholder: no clinical models defined yet.
+// Clinical models (Organization, Clinic, Branch, etc.) will be added in subsequent phases.
+
+// Infrastructure-only model for connectivity testing.
+// Not a clinical model - used solely to verify database connectivity.
+model HealthCheck {
+  id        Int      @id @default(autoincrement())
+  checkedAt DateTime @default(now())
+  ok        Boolean  @default(true)
+}
