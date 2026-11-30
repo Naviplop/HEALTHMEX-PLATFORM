@@ -26,6 +26,6 @@
     "@repo/config-typescript": "workspace:*",
     "@types/node": "^22.10.0",
     "prisma": "^5.22.0",
-    "typescript": "^5.7.2"
+    "typescript": "^6.0.3"
   }
 }
