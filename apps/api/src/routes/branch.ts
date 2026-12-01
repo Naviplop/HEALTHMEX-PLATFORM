@@ -419,22 +419,22 @@ const branchRoutes: FastifyPluginAsync = async (app) => {
       // Security: branch must belong to tenant's organization
       requireSameOrganization(tenant, branch.organizationId);
 
-      await prisma.branch.update({
-        where: { id },
-        data: { deletedAt: new Date() },
-      });
-
-      // Audit log
-      await prisma.auditLog.create({
-        data: {
-          userId: null,
-          organizationId: tenant.organizationId,
-          action: "branch.delete",
-          entityType: "Branch",
-          entityId: id,
-          metadata: { deletedAt: new Date().toISOString() },
-        },
-      });
+      await prisma.$transaction([
+        prisma.branch.update({
+          where: { id },
+          data: { deletedAt: new Date() },
+        }),
+        prisma.auditLog.create({
+          data: {
+            userId: null,
+            organizationId: tenant.organizationId,
+            action: "branch.delete",
+            entityType: "Branch",
+            entityId: id,
+            metadata: { deletedAt: new Date().toISOString() },
+          },
+        }),
+      ]);
 
       return reply.send({
         success: true,

@@ -392,22 +392,22 @@ const clinicRoutes: FastifyPluginAsync = async (app) => {
       // Security: clinic must belong to tenant's organization
       requireSameOrganization(tenant, clinic.organizationId);
 
-      await prisma.clinic.update({
-        where: { id },
-        data: { deletedAt: new Date() },
-      });
-
-      // Audit log
-      await prisma.auditLog.create({
-        data: {
-          userId: null,
-          organizationId: tenant.organizationId,
-          action: "clinic.delete",
-          entityType: "Clinic",
-          entityId: id,
-          metadata: { deletedAt: new Date().toISOString() },
-        },
-      });
+      await prisma.$transaction([
+        prisma.clinic.update({
+          where: { id },
+          data: { deletedAt: new Date() },
+        }),
+        prisma.auditLog.create({
+          data: {
+            userId: null,
+            organizationId: tenant.organizationId,
+            action: "clinic.delete",
+            entityType: "Clinic",
+            entityId: id,
+            metadata: { deletedAt: new Date().toISOString() },
+          },
+        }),
+      ]);
 
       return reply.send({
         success: true,

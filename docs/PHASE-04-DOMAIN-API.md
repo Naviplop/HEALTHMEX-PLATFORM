@@ -164,6 +164,22 @@ No se agregan nuevas variables. Las existentes (`DATABASE_URL`, `REDIS_HOST`, `R
 - Los errores 403 se devuelven antes que 404 cuando hay desajuste de organización, evitando filtración de existencia de recursos.
 - Los soft deletes excluyen registros con `deletedAt !== null`.
 - Los encabezados de error no contienen IDs de otras organizaciones.
+- Los registros de auditoría y las operaciones de eliminación lógica se escriben dentro de una misma transacción PostgreSQL (`prisma.$transaction`) para garantizar atomicidad.
+
+### Row Level Security (RLS)
+
+Se investigó la viabilidad de PostgreSQL Row Level Security (RLS) como capa adicional de aislamiento multitenant.
+
+**Decisión:** No se implementa RLS en PHASE 04. El aislamiento multitenant se gestiona exclusivamente a nivel de aplicación mediante:
+
+1. Middleware de tenant que valida `x-organization-id` contra PostgreSQL en cada request.
+2. `requireSameOrganization()` que verifica que el recurso accedido pertenezca a la organización del tenant.
+3. Consultas filtradas siempre por `organizationId` del tenant (nunca consultas globales sin contexto de tenant).
+4. Respuestas 403 (no 404) para acceso a recursos de otra organización, evitando enumeración.
+
+**Justificación:** RLS requiere políticas por tabla, gestión de roles de PostgreSQL por tenant, y configuración de `row_security` en cada sesión. Esto añade complejidad operacional sin beneficio claro sobre el control de acceso a nivel de aplicación ya implementado. RLS puede reconsiderarse en fases posteriores si se requiere aislamiento a nivel de base de datos para cumplimiento normativo.
+
+**Estado:** Pendiente de decisión de arquitectura. No se afirma que exista protección RLS.
 
 ---
 
@@ -179,7 +195,15 @@ No se agregan nuevas variables. Las existentes (`DATABASE_URL`, `REDIS_HOST`, `R
 
 ---
 
-## 10. Estado de Aprobación
+## 10. OpenAPI
+
+OpenAPI no está implementado en PHASE 04. Los esquemas de validación de entrada y salida se definen con TypeBox en cada ruta de API (`apps/api/src/routes/`).
+
+**Pendiente:** Agregar generación de OpenAPI/Swagger a partir de los schemas TypeBox para documentación automática de endpoints.
+
+---
+
+## 11. Estado de Aprobación
 
 PHASE 04 está completo y listo para revisión humana.
 

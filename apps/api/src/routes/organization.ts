@@ -350,22 +350,22 @@ const organizationRoutes: FastifyPluginAsync = async (app) => {
         throw new ConflictError("Organization is already deleted");
       }
 
-      await prisma.organization.update({
-        where: { id },
-        data: { deletedAt: new Date() },
-      });
-
-      // Audit log
-      await prisma.auditLog.create({
-        data: {
-          userId: null,
-          organizationId: tenant.organizationId,
-          action: "organization.delete",
-          entityType: "Organization",
-          entityId: id,
-          metadata: { deletedAt: new Date().toISOString() },
-        },
-      });
+      await prisma.$transaction([
+        prisma.organization.update({
+          where: { id },
+          data: { deletedAt: new Date() },
+        }),
+        prisma.auditLog.create({
+          data: {
+            userId: null,
+            organizationId: tenant.organizationId,
+            action: "organization.delete",
+            entityType: "Organization",
+            entityId: id,
+            metadata: { deletedAt: new Date().toISOString() },
+          },
+        }),
+      ]);
 
       return reply.send({
         success: true,

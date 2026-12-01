@@ -104,6 +104,10 @@ None.
 | PH4-008 | Documentación PHASE-04-DOMAIN-API.md | Media | PHASE 04 | Completado | Guía de API, seguridad, endpoints |
 | PH4-009 | Validación de calidad: typecheck, lint, test | Crítica | PHASE 04 | Completado | 41 pruebas pasando, quality gates OK |
 | PH4-010 | Commit y push de cambios PHASE 04 a origin/master | Crítica | PHASE 04 | Pendiente | Cambios en repositorio remoto |
+| PH4-011 | Documentar investigación de RLS (Row Level Security) y decisión de no implementar | Media | PHASE 04 | Completado | Sección RLS en PHASE-04-DOMAIN-API.md |
+| PH4-012 | Implementar OpenAPI/Swagger generation a partir de schemas TypeBox | Baja | PHASE 05 | Pendiente | Endpoints documentados automáticamente |
+| PH4-013 | Endpoints CRUD de User y OrganizationMembership | Media | PHASE 05 | Pendiente | Endpoints de usuarios y membresías |
+| PH4-014 | Endpoints CRUD de Role y Permission | Media | PHASE 05 | Pendiente | Endpoints de roles y permisos |
 
 ## Notas
 
