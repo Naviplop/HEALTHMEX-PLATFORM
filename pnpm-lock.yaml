@@ -279,8 +279,8 @@ importers:
         specifier: ^8.4.49
         version: 8.5.34
       tailwindcss:
-        specifier: ^3.4.17
-        version: 3.4.19(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^4.3.5
+        version: 4.3.5
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -428,8 +428,8 @@ importers:
         specifier: ^8.4.49
         version: 8.5.34
       tailwindcss:
-        specifier: ^3.4.17
-        version: 3.4.19(tsx@4.23.15)(yaml@2.9.1)
+        specifier: ^4.3.5
+        version: 4.3.5
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
@@ -472,7 +472,7 @@ importers:
         version: 5.2.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-tailwindcss:
         specifier: ^3.17.4
-        version: 3.18.3(tailwindcss@3.4.19(tsx@4.23.15)(yaml@2.9.1))
+        version: 3.18.3(tailwindcss@4.3.5)
       typescript-eslint:
         specifier: ^8.18.0
         version: 8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@5.9.3)
@@ -5269,6 +5269,9 @@ packages:
     engines: {node: '>=14.0.0'}
     hasBin: true
 
+  tailwindcss@4.3.5:
+    resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
+
   tapable@2.3.4:
     resolution: {integrity: sha512-NHFiWnAbMJxNNpBwiO7jJVGDuqMxT9/oV8v57RR+fgBQShkJil5inGD8/xWy0hjLyHQyX1tu27QANhlz3KBqCg==}
     engines: {node: '>=6'}
@@ -9921,13 +9924,13 @@ snapshots:
       string.prototype.matchall: 4.1.0
       string.prototype.repeat: 1.0.0
 
-  eslint-plugin-tailwindcss@3.18.3(tailwindcss@3.4.19(tsx@4.23.15)(yaml@2.9.1)):
+  eslint-plugin-tailwindcss@3.18.3(tailwindcss@4.3.5):
     dependencies:
       fast-glob: 3.3.3
       postcss: 8.5.34
       synckit: 0.11.13
-      tailwind-api-utils: 1.0.3(tailwindcss@3.4.19(tsx@4.23.15)(yaml@2.9.1))
-      tailwindcss: 3.4.19(tsx@4.23.15)(yaml@2.9.1)
+      tailwind-api-utils: 1.0.3(tailwindcss@4.3.5)
+      tailwindcss: 4.3.5
 
   eslint-scope@8.4.0:
     dependencies:
@@ -11945,12 +11948,12 @@ snapshots:
 
   tagged-tag@1.0.0: {}
 
-  tailwind-api-utils@1.0.3(tailwindcss@3.4.19(tsx@4.23.15)(yaml@2.9.1)):
+  tailwind-api-utils@1.0.3(tailwindcss@4.3.5):
     dependencies:
       enhanced-resolve: 5.27.0
       jiti: 2.7.0
       local-pkg: 1.2.1
-      tailwindcss: 3.4.19(tsx@4.23.15)(yaml@2.9.1)
+      tailwindcss: 4.3.5
 
   tailwind-merge@2.6.2: {}
 
@@ -11983,6 +11986,8 @@ snapshots:
     transitivePeerDependencies:
       - tsx
       - yaml
+
+  tailwindcss@4.3.5: {}
 
   tapable@2.3.4: {}
 
