@@ -23,16 +23,20 @@ model HealthCheck {
 // ============================================================
 
 model Organization {
-  id        String              @id @default(uuid()) @db.Uuid
-  name      String              @unique
-  status    OrganizationStatus  @default(ACTIVE)
-  createdAt DateTime            @default(now())
-  updatedAt DateTime            @updatedAt
+  id        String             @id @default(uuid()) @db.Uuid
+  name      String             @unique
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
   deletedAt DateTime?
 
-  clinics        Clinic[]
-  memberships    OrganizationMembership[]
-  branches       Branch[]
+  clinics     Clinic[]
+  memberships OrganizationMembership[]
+  branches    Branch[]
+  patients    Patient[]
+  patientIdentifiers PatientIdentifier[]
+  conversations Conversation[]
+  knowledgeDocuments KnowledgeDocument[]
 
   @@index([status])
   @@index([deletedAt])
@@ -45,16 +49,23 @@ enum OrganizationStatus {
 }
 
 model Clinic {
-  id          String         @id @default(uuid()) @db.Uuid
-  organizationId String      @db.Uuid
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name        String
-  status      ClinicStatus    @default(ACTIVE)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  deletedAt   DateTime?
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  status         ClinicStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
 
   branches    Branch[]
+  memberships OrganizationMembership[]
+  patients    Patient[]
+  serviceCapabilities ServiceCapability[]
+  intakeSubmissions IntakeSubmission[]
+  appointmentRequests AppointmentRequest[]
+  conversations Conversation[]
+  knowledgeDocuments KnowledgeDocument[]
 
   @@unique([organizationId, name])
   @@index([organizationId])
@@ -68,16 +79,24 @@ enum ClinicStatus {
 }
 
 model Branch {
-  id          String         @id @default(uuid()) @db.Uuid
-  clinicId    String         @db.Uuid
-  clinic      Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  organizationId String      @db.Uuid
-  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  name        String
-  status      BranchStatus    @default(ACTIVE)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  deletedAt   DateTime?
+  id             String       @id @default(uuid()) @db.Uuid
+  clinicId       String       @db.Uuid
+  clinic         Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  status         BranchStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  memberships OrganizationMembership[]
+  patients    Patient[]
+  serviceCapabilities ServiceCapability[]
+  intakeSubmissions IntakeSubmission[]
+  appointmentRequests AppointmentRequest[]
+  conversations Conversation[]
+  knowledgeDocuments KnowledgeDocument[]
 
   @@unique([clinicId, name])
   @@index([organizationId])
@@ -92,13 +111,21 @@ enum BranchStatus {
 }
 
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
-  email     String   @unique
-  status    UserStatus @default(ACTIVE)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String?
+  status       UserStatus @default(ACTIVE)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   memberships OrganizationMembership[]
+  patientRepresentatives PatientRepresentative[]
+  consentRecords ConsentRecord[]
+  humanReviews HumanReview[]
+  createdAppointmentRequests AppointmentRequest[] @relation("CreatedAppointmentRequest")
+  confirmedAppointmentRequests AppointmentRequest[] @relation("ConfirmedAppointmentRequest")
+  escalatedConversations Conversation[]
 
   @@index([status])
   @@index([email])
@@ -110,20 +137,27 @@ enum UserStatus {
 }
 
 model OrganizationMembership {
-  id              String              @id @default(uuid()) @db.Uuid
-  userId          String              @db.Uuid
-  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organizationId  String              @db.Uuid
-  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  role            String
-  status          MembershipStatus    @default(ACTIVE)
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String           @db.Uuid
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  roleId         String           @db.Uuid
+  role           Role             @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  clinicId       String?          @db.Uuid
+  clinic         Clinic?          @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  branchId       String?          @db.Uuid
+  branch         Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  status         MembershipStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@unique([userId, organizationId])
   @@index([organizationId])
   @@index([userId])
   @@index([status])
+  @@index([clinicId])
+  @@index([branchId])
 }
 
 enum MembershipStatus {
@@ -132,47 +166,542 @@ enum MembershipStatus {
 }
 
 model Role {
-  id          String          @id @default(uuid()) @db.Uuid
-  name        String          @unique
+  id          String                   @id @default(uuid()) @db.Uuid
+  name        String                   @unique
   description String?
   permissions RolePermission[]
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  memberships OrganizationMembership[]
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
 }
 
 model Permission {
-  id          String          @id @default(uuid()) @db.Uuid
-  name        String          @unique
-  resource    String
-  action      String
-  roles       RolePermission[]
-  createdAt   DateTime        @default(now())
+  id        String           @id @default(uuid()) @db.Uuid
+  name      String           @unique
+  resource  String
+  action    String
+  roles     RolePermission[]
+  createdAt DateTime         @default(now())
 
   @@index([resource, action])
 }
 
 model RolePermission {
-  roleId       String   @db.Uuid
-  role         Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permissionId String   @db.Uuid
+  roleId       String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String     @db.Uuid
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-  grantedAt    DateTime @default(now())
+  grantedAt    DateTime   @default(now())
 
   @@id([roleId, permissionId])
 }
 
 model AuditLog {
-  id           String   @id @default(uuid()) @db.Uuid
-  userId       String?  @db.Uuid
-  organizationId String? @db.Uuid
-  action       String
-  entityType   String
-  entityId     String?
-  metadata     Json?
-  ipAddress    String?
-  createdAt    DateTime @default(now())
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String?  @db.Uuid
+  organizationId String?  @db.Uuid
+  action         String
+  entityType     String
+  entityId       String?
+  metadata       Json?
+  ipAddress      String?
+  createdAt      DateTime @default(now())
 
   @@index([organizationId])
   @@index([createdAt])
   @@index([action])
+}
+
+// ============================================================
+// Domain models — PHASE 06: Patient Identity & Representation
+// ============================================================
+
+model Patient {
+  id            String       @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clinicId       String      @db.Uuid
+  clinic         Clinic      @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  branchId       String?     @db.Uuid
+  branch         Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  firstName      String
+  lastName       String
+  dateOfBirth    DateTime?
+  sex            String?
+  status         PatientStatus @default(ACTIVE)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  deletedAt      DateTime?
+
+  identifiers    PatientIdentifier[]
+  contacts       PatientContact[]
+  representatives PatientRepresentative[]
+  representativeAuthorizations RepresentativeAuthorization[]
+  consentRecords ConsentRecord[]
+  intakeSubmissions IntakeSubmission[]
+  appointmentRequests AppointmentRequest[]
+  conversations Conversation[]
+
+  @@index([organizationId])
+  @@index([clinicId])
+  @@index([branchId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+enum PatientStatus {
+  ACTIVE
+  INACTIVE
+  DECEASED
+}
+
+model PatientIdentifier {
+  id          String                @id @default(uuid()) @db.Uuid
+  patientId   String                @db.Uuid
+  organizationId String            @db.Uuid
+  patient     Patient               @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  type        PatientIdentifierType
+  ciphertext  String
+  iv          String
+  authTag     String
+  valueHmac   String
+  isPrimary   Boolean               @default(false)
+  createdAt   DateTime              @default(now())
+
+  @@index([patientId])
+  @@index([organizationId])
+  @@index([type])
+  @@index([valueHmac])
+  @@unique([organizationId, type, valueHmac])
+}
+
+enum PatientIdentifierType {
+  CURP
+  RFC
+  PASAPORTE
+  OTRO
+}
+
+model PatientContact {
+  id          String             @id @default(uuid()) @db.Uuid
+  patientId   String             @db.Uuid
+  patient     Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type        PatientContactType
+  value       String
+  isVerified  Boolean            @default(false)
+  isPrimary   Boolean            @default(false)
+  createdAt   DateTime           @default(now())
+
+  @@index([patientId])
+  @@index([type])
+}
+
+enum PatientContactType {
+  TELEFONO
+  CORREO
+  EMERGENCIA
+}
+
+model PatientRepresentative {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  patientId          String                  @db.Uuid
+  patient            Patient                 @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  representativeUserId String?               @db.Uuid
+  representativeUser User?                   @relation(fields: [representativeUserId], references: [id], onDelete: SetNull)
+  firstName          String
+  lastName           String
+  relationship       String
+  contactPhone       String?
+  contactEmail       String?
+  status             RepresentativeStatus    @default(ACTIVE)
+  createdAt          DateTime                @default(now())
+  revokedAt          DateTime?
+
+  authorizations     RepresentativeAuthorization[]
+  consentRecords     ConsentRecord[]
+
+  @@index([patientId])
+  @@index([status])
+}
+
+enum RepresentativeStatus {
+  ACTIVE
+  INACTIVE
+  REVOKED
+}
+
+model RepresentativeAuthorization {
+  id                   String                          @id @default(uuid()) @db.Uuid
+  patientId            String                          @db.Uuid
+  patient              Patient                         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  representativeId     String                          @db.Uuid
+  representative       PatientRepresentative           @relation(fields: [representativeId], references: [id], onDelete: Cascade)
+  type                 RepresentativeAuthorizationType
+  scope                String?
+  grantedAt            DateTime                        @default(now())
+  expiresAt            DateTime?
+  revokedAt            DateTime?
+  revokedBy            String?                         @db.Uuid
+  createdAt            DateTime                        @default(now())
+
+  @@index([patientId])
+  @@index([representativeId])
+  @@index([type])
+}
+
+enum RepresentativeAuthorizationType {
+  ADMINISTRATIVE
+  CLINICAL_ACCESS
+}
+
+// ============================================================
+// Domain models — PHASE 07: Privacy, Consent, Clinical Safety
+// ============================================================
+
+model ConsentRecord {
+  id             String              @id @default(uuid()) @db.Uuid
+  patientId      String              @db.Uuid
+  patient          Patient             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  representativeId String?           @db.Uuid
+  representative   PatientRepresentative? @relation(fields: [representativeId], references: [id], onDelete: SetNull)
+  userId         String?             @db.Uuid
+  user           User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type           ConsentType
+  version        String
+  granted        Boolean
+  grantedAt      DateTime            @default(now())
+  withdrawnAt    DateTime?
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime            @default(now())
+
+  @@index([patientId])
+  @@index([type])
+  @@index([granted])
+  @@index([createdAt])
+}
+
+enum ConsentType {
+  CITAS_CONTACTO
+  DATOS_PERSONALES
+  ACCESO_CLINICO
+  CONSENTIMIENTO_INFORMADO
+}
+
+model ServiceCapability {
+  id          String       @id @default(uuid()) @db.Uuid
+  clinicId    String       @db.Uuid
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  branchId    String?      @db.Uuid
+  branch      Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  name        String
+  description String?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([clinicId])
+  @@index([branchId])
+  @@index([isActive])
+}
+
+model IntakeSubmission {
+  id           String         @id @default(uuid()) @db.Uuid
+  patientId    String?        @db.Uuid
+  patient      Patient?       @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  visitorSessionId String?   @db.Uuid
+  visitorSession VisitorSession? @relation(fields: [visitorSessionId], references: [id], onDelete: SetNull)
+  conversationId String?     @db.Uuid
+  conversation  Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  clinicId      String?       @db.Uuid
+  clinic        Clinic?       @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  branchId      String?       @db.Uuid
+  branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  submittedAt   DateTime      @default(now())
+  status        IntakeStatus  @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  responses    IntakeResponse[]
+  assessments  SafetyAssessment[]
+
+  @@index([patientId])
+  @@index([visitorSessionId])
+  @@index([conversationId])
+  @@index([clinicId])
+  @@index([branchId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum IntakeStatus {
+  PENDING
+  ASSESSED
+  REVIEWED
+  REFERRED
+}
+
+model IntakeResponse {
+  id          String   @id @default(uuid()) @db.Uuid
+  submissionId String  @db.Uuid
+  submission   IntakeSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  questionId  String
+  answer      Json?
+  createdAt   DateTime @default(now())
+
+  @@index([submissionId])
+  @@index([questionId])
+}
+
+model ClinicalSafetyRule {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  version     String
+  approvedBy  String
+  approvedAt  DateTime
+  isActive    Boolean  @default(true)
+  definition  Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([name])
+  @@index([version])
+}
+
+model SafetyAssessment {
+  id           String         @id @default(uuid()) @db.Uuid
+  submissionId String         @db.Uuid
+  submission     IntakeSubmission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  result       TriageResult
+  assessedAt   DateTime       @default(now())
+  ruleVersion  String
+  notes        String?
+  createdAt    DateTime       @default(now())
+
+  humanReviews HumanReview[]
+  referrals    ReferralRecord[]
+
+  @@index([submissionId])
+  @@index([result])
+  @@index([assessedAt])
+}
+
+enum TriageResult {
+  RED
+  YELLOW
+  GREEN
+}
+
+model HumanReview {
+  id           String   @id @default(uuid()) @db.Uuid
+  assessmentId String   @db.Uuid
+  assessment     SafetyAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  reviewerId   String   @db.Uuid
+  reviewer     User       @relation(fields: [reviewerId], references: [id])
+  reviewedAt   DateTime @default(now())
+  outcome      String?
+  createdAt    DateTime @default(now())
+
+  @@index([assessmentId])
+  @@index([reviewerId])
+}
+
+model ReferralRecord {
+  id             String   @id @default(uuid()) @db.Uuid
+  assessmentId   String   @db.Uuid
+  assessment       SafetyAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  referralType   ReferralType
+  destination    String?
+  referredAt     DateTime @default(now())
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  @@index([assessmentId])
+  @@index([referralType])
+}
+
+enum ReferralType {
+  URGENCIA_EXTERNA
+  ESPECIALIDAD
+  OTRO
+}
+
+model VisitorSession {
+  id          String   @id @default(uuid()) @db.Uuid
+  sessionId   String   @unique
+  organizationId String? @db.Uuid
+  clinicId    String?  @db.Uuid
+  branchId    String?  @db.Uuid
+  expiresAt   DateTime
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([organizationId])
+  @@index([clinicId])
+  @@index([isActive])
+  @@index([expiresAt])
+  conversations Conversation[]
+  intakeSubmissions IntakeSubmission[]
+}
+
+// ============================================================
+// Domain models — PHASE 08: Appointment Requests (Recepción)
+// ============================================================
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+model AppointmentRequest {
+  id             String           @id @default(uuid()) @db.Uuid
+  patientId      String           @db.Uuid
+  patient        Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinicId       String           @db.Uuid
+  clinic         Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  branchId       String?          @db.Uuid
+  branch         Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  requestedDateTime DateTime
+  status         AppointmentStatus @default(PENDING)
+  reason         String?
+  notes          String?
+  createdById    String           @db.Uuid
+  createdBy      User             @relation("CreatedAppointmentRequest", fields: [createdById], references: [id])
+  confirmedById  String?          @db.Uuid
+  confirmedBy    User?            @relation("ConfirmedAppointmentRequest", fields: [confirmedById], references: [id])
+  confirmedAt    DateTime?
+  cancelledAt    DateTime?
+  cancellationReason String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([patientId])
+  @@index([clinicId])
+  @@index([branchId])
+  @@index([status])
+  @@index([requestedDateTime])
+  @@index([createdAt])
+}
+
+// ============================================================
+// Domain models — PHASE 09: Virtual Assistant & Conversations
+// ============================================================
+
+enum ConversationStatus {
+  ACTIVE
+  ESCALATED
+  CLOSED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model Conversation {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clinicId       String           @db.Uuid
+  clinic         Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  branchId       String?          @db.Uuid
+  branch         Branch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  visitorSessionId String?        @db.Uuid
+  visitorSession VisitorSession?  @relation(fields: [visitorSessionId], references: [id], onDelete: SetNull)
+  patientId      String?          @db.Uuid
+  patient        Patient?         @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  status         ConversationStatus @default(ACTIVE)
+  escalatedAt    DateTime?
+  escalatedById  String?
+  escalatedBy    User?            @relation(fields: [escalatedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  messages       Message[]
+  assistantToolCalls AssistantToolCall[]
+  intakeSubmissions IntakeSubmission[]
+
+  @@index([organizationId])
+  @@index([clinicId])
+  @@index([visitorSessionId])
+  @@index([patientId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Message {
+  id           String         @id @default(uuid()) @db.Uuid
+  conversationId String      @db.Uuid
+  conversation  Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role         MessageRole
+  content      String
+  metadata     Json?
+  createdAt    DateTime       @default(now())
+
+  @@index([conversationId])
+  @@index([createdAt])
+}
+
+model AssistantTool {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String
+  inputSchema Json
+  isEnabled   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  toolCalls   AssistantToolCall[]
+
+  @@index([name])
+  @@index([isEnabled])
+}
+
+model AssistantToolCall {
+  id           String   @id @default(uuid()) @db.Uuid
+  conversationId String @db.Uuid
+  conversation  Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  toolId       String   @db.Uuid
+  tool         AssistantTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  toolCallId   String   @unique
+  input        Json
+  output       Json?
+  status       String   @default("pending")
+  error        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([conversationId])
+  @@index([toolId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model KnowledgeDocument {
+  id          String   @id @default(uuid()) @db.Uuid
+  organizationId String @db.Uuid
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clinicId    String?  @db.Uuid
+  clinic      Clinic?  @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  branchId    String?  @db.Uuid
+  branch      Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  title       String
+  content     String
+  type        String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([clinicId])
+  @@index([branchId])
+  @@index([type])
+  @@index([isActive])
 }

@@ -5,7 +5,11 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["vite/client"],
     "composite": true,
-    "tsBuildInfoFile": "./node_modules/.tmp/admin.tsbuildinfo"
+    "tsBuildInfoFile": "./node_modules/.tmp/admin.tsbuildinfo",
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src/**/*", "vite.config.ts"],
   "exclude": ["node_modules", "dist", "build", ".turbo", "coverage"]

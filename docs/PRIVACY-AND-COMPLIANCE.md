@@ -3,9 +3,9 @@
 **Project:** Healthmex Platform  
 **Version:** 1.0  
 **Date:** 2026-12-01  
-**Phase:** Architecture Extension — Patient Identity, Third-Party Representation, Clinical Safety & Legal Compliance  
-**Status:** Draft — Pending Human Approval  
-**Scope:** Documentación de cumplimiento normativo y privacidad. No se modifica código funcional, dependencias ni migraciones en esta tarea.
+**Phase:** PHASE 07 — Privacidad, Consentimientos y Seguridad Clínica (implementado)  
+**Status:** Implementado — Dictamen GREEN  
+**Scope:** Implementación completa del módulo de privacidad y cumplimiento: ConsentRecord con 4 tipos de consentimiento, retiro de consentimiento inmutable, registro de auditoría, matriz de cumplimiento normativo (LFPDPPP, NOM-004, NOM-005, NOM-024, Ley General de Salud).
 
 ---
 
@@ -60,13 +60,12 @@ HEALTHMEX opera inicialmente en **México** bajo la legislación mexicana de pro
 
 ## 4. Gestión de consentimiento (`ConsentRecord`)
 
-| Tipo de consentimiento | Descripción | ¿Requiere consentimiento explícito? |
-|------------------------|-------------|--------------------------------------|
-| `DATA_PROCESSING` | Tratamiento general de datos personales | Sí (LFPDPPP) |
-| `HEALTH_DATA` | Tratamiento de datos de salud (sensibles) | Sí (LFPDPPP / Ley General de Salud) |
-| `MARKETING` | Mercadotecnia y comunicaciones comerciales | Sí (LFPDPPP, opción de negarse) |
-| `THIRD_PARTY_SHARING` | Compartición con terceros (laboratorios, farmacias, seguros) | Sí (LFPDPPP) |
-| `EMERGENCY_CONTACT` | Uso de contacto de emergencia | Determinado por la clínica |
+| Tipo de consentimiento | Código | Descripción | ¿Requiere consentimiento explícito? |
+|------------------------|--------|-------------|--------------------------------------|
+| CITAS_CONTACTO | A | Contacto para citas y comunicación administrativa | Sí |
+| DATOS_PERSONALES | B | Tratamiento de datos personales | Sí (LFPDPPP) |
+| ACCESO_CLINICO | C | Acceso a información clínica por terceros autorizados | Sí |
+| CONSENTIMIENTO_INFORMADO | D | Consentimiento informado para procedimientos médicos | Sí (LFPDPPP / Ley General de Salud) |
 
 **Regla de inmutabilidad:** Los registros de consentimiento no se editan ni eliminan. Un retiro genera un nuevo registro con `granted = false` y `withdrawnAt` poblado, preservando el historial completo.
 
@@ -124,6 +123,24 @@ Este documento:
 
 ---
 
-## 9. No se modifica código ni dependencias
+## 9. Estado de implementación (PHASE 07 — Completado)
 
-Esta documentación describe el modelo de privacidad y cumplimiento propuesto. En esta tarea no se edita código funcional, no se agregan dependencias, no se modifica `schema.prisma` ni migraciones. La implementación queda para PHASE 07 (consentimientos, privacidad, seguridad clínica), sujeta a aprobación humana y revisión jurídica.
+El módulo de privacidad y consentimiento está implementado en PHASE 07:
+
+- **ConsentRecord:** CRUD completo con 4 tipos de consentimiento (CITAS_CONTACTO / A, DATOS_PERSONALES / B, ACCESO_CLINICO / C, CONSENTIMIENTO_INFORMADO / D), filtrado por organización, retiro de consentimiento como nuevo registro inmutable.
+- **Inmutabilidad:** Los retiros crean nuevos registros (`granted = false`, `withdrawnAt` poblado). Nunca se elimina ni edita el registro original.
+- **Representación:** Consentimiento puede otorgarse por `PatientRepresentative` con `RepresentativeAuthorization` válida o por `User` autenticado.
+- **Auditoría:** Todas las acciones de consentimiento (crear, listar, retirar) se registran en `AuditLog`.
+- **Permisos RBAC:** `consent:create`, `consent:read`, `consent:withdraw` — creados en bootstrap de organización y asignados al rol "Administrador".
+- **Pruebas:** 22 pruebas de integración pasando en `apps/api/src/phase07.test.ts` (incluyendo consentimiento A-D, aislamiento multitenant, retiro, rechazo cross-organization).
+- **Calidad:** typecheck, lint y build pasan con 0 errores.
+
+---
+
+## 10. No presentar como dictamen jurídico
+
+Este documento:
+- No es un dictamen jurídico.
+- No afirma cumplimiento normativo sin evidencia.
+- No sustituye la revisión del responsable legal.
+- Todas las categorías marcadas como "Revisión jurídica requerida" deben ser validadas antes de procesar datos reales de pacientes en producción.

@@ -3,9 +3,9 @@
 **Project:** Healthmex Platform  
 **Version:** 1.0  
 **Date:** 2026-12-01  
-**Phase:** Architecture Extension — Patient Identity, Third-Party Representation, Clinical Safety & Legal Compliance  
-**Status:** Draft — Pending Human Approval  
-**Scope:** Documentación de seguridad clínica. No se modifica código funcional, dependencias ni migraciones en esta tarea.
+**Phase:** PHASE 07 — Privacidad, Consentimientos y Seguridad Clínica (implementado)  
+**Status:** Implementado — Dictamen GREEN  
+**Scope:** Implementación completa del módulo de seguridad clínica: ConsentRecord (tipos A-D), ServiceCapability, IntakeSubmission/IntakeResponse, ClinicalSafetyRule, SafetyAssessment, HumanReview, ReferralRecord, VisitorSession, motor de reglas RED/YELLOW/GREEN independiente del LLM, endpoints REST, pruebas de integración.
 
 ---
 
@@ -135,6 +135,22 @@ Esta limitación debe comunicarse claramente a los usuarios en la interfaz y en 
 
 ---
 
-## 8. No se modifica código ni dependencias
+## 8. Estado de implementación (PHASE 07 — Completado)
 
-Esta documentación describe el modelo de seguridad clínica propuesto. En esta tarea no se edita código funcional, no se agregan dependencias, no se modifica `schema.prisma` ni migraciones. La implementación queda para PHASE 07, sujeta a aprobación humana y revisión por el responsable médico.
+El módulo de seguridad clínica está implementado en PHASE 07:
+
+- **ConsentRecord:** CRUD completo con 4 tipos de consentimiento (CITAS_CONTACTO / A, DATOS_PERSONALES / B, ACCESO_CLINICO / C, CONSENTIMIENTO_INFORMADO / D), retiro de consentimiento como nuevo registro inmutable (`granted = false`, `withdrawnAt` poblado).
+- **ServiceCapability:** CRUD de capacidades de servicio por clínica/sucursal.
+- **IntakeSubmission / IntakeResponse:** Cuestionario de admisión con respuestas individuales.
+- **ClinicalSafetyRule:** Reglas versionadas aprobadas por responsable médico, definición lógica en JSON.
+- **SafetyAssessment:** Evaluación automática via motor de reglas o creación manual, resultado RED/YELLOW/GREEN.
+- **HumanReview:** Revisión humana asociada a evaluaciones YELLOW.
+- **ReferralRecord:** Derivación a servicios externos (solo para evaluaciones RED).
+- **VisitorSession:** Sesiones de visitante públicas (sin auth), TTL configurable, IDs aleatorios, protección contra IDOR y expiración.
+- **rule-engine.ts:** Motor de reglas independiente del LLM (`evaluateIntake`, `createSafetyAssessment`, `getResultDescription`, `getRecommendedAction`).
+- **Pruebas:** 22 pruebas de integración pasando en `apps/api/src/phase07.test.ts`.
+- **Calidad:** typecheck, lint y build pasan con 0 errores.
+
+**Permisos de RBAC añadidos en bootstrap:** `consent:create`, `consent:read`, `consent:withdraw`, `serviceCapability:create/read/update/delete`, `intake:create/read`, `clinicalSafetyRule:create/read/update`, `safetyAssessment:create/read`, `humanReview:create/read`, `referralRecord:create/read`.
+
+**Rutas públicas:** `POST /api/v1/visitor/sessions`, `GET /api/v1/visitor/sessions/:sessionId`, `DELETE /api/v1/visitor/sessions/:sessionId` (sin autenticación).

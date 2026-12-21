@@ -3,9 +3,9 @@
 **Project:** Healthmex Platform  
 **Version:** 1.0  
 **Date:** 2026-12-01  
-**Phase:** Architecture Extension — Patient Identity, Third-Party Representation, Clinical Safety & Legal Compliance  
-**Status:** Draft — Pending Human Approval  
-**Scope:** Documentación del modelo de datos propuesto. No se modifica `schema.prisma` ni migraciones en esta tarea.
+**Phase:** PHASE 07 — Privacidad, Consentimientos y Seguridad Clínica (implementado)  
+**Status:** Implementado — PHASE 06 (Patient Identity) y PHASE 07 (Privacidad, Consentimiento, Seguridad Clínica) modelos materializados en `schema.prisma` y migraciones aplicadas  
+**Scope:** Documentación del modelo de datos implementado. `schema.prisma` modificado con entidades de identidad del paciente, privacidad, consentimiento y seguridad clínica. Migración `20261201195830_add_patient_identity` y `20261201200200_add_phase07_models` aplicadas a PostgreSQL.
 
 ---
 
@@ -263,12 +263,14 @@ El modelo de datos existente en PHASE 04 comprende: `Organization`, `Clinic`, `B
 
 ---
 
-## 4. No se modifica el schema Prisma ni migraciones
+## 4. Schema Prisma y migraciones implementadas
 
-Esta documentación describe el modelo propuesto. En esta tarea no se edita `packages/prisma/schema.prisma`, no se crean ni modifican migraciones, y no se ejecuta `prisma migrate`. La materialización del schema se distribuye por fase:
+El schema `packages/prisma/schema.prisma` fue modificado con las entidades de PHASE 06 (`Patient`, `PatientIdentifier`, `PatientContact`, `PatientRepresentative`, `RepresentativeAuthorization`) y PHASE 07 (`ConsentRecord`, `ServiceCapability`, `IntakeSubmission`, `IntakeResponse`, `ClinicalSafetyRule`, `SafetyAssessment`, `HumanReview`, `ReferralRecord`, `VisitorSession`). Se crearon y aplicaron las migraciones `20261201195830_add_patient_identity` y `20261201200200_add_phase07_models` a PostgreSQL. `prisma validate` y `prisma generate` se ejecutaron con éxito.
 
-- **PHASE 05 (IAM):** `User`, `OrganizationMembership`, `Role`, `Permission`, `RolePermission` (ya existentes en PHASE 04; cambios relacionados con autenticación y autorización).
-- **PHASE 06 (Identidad del paciente y representación):** `Patient`, `PatientIdentifier`, `PatientContact`, `PatientRepresentative`, `RepresentativeAuthorization`.
-- **PHASE 07 (Privacidad, consentimientos y seguridad clínica):** `ConsentRecord`, `ServiceCapability`, `IntakeSubmission`, `IntakeResponse`, `ClinicalSafetyRule`, `SafetyAssessment`, `HumanReview`, `ReferralRecord`.
+Materialización por fase:
+
+- **PHASE 05 (IAM):** `User`, `OrganizationMembership`, `Role`, `Permission`, `RolePermission` (existentes; cambios relacionados con autenticación y autorización completados).
+- **PHASE 06 (Identidad del paciente y representación):** `Patient`, `PatientIdentifier`, `PatientContact`, `PatientRepresentative`, `RepresentativeAuthorization` — implementados en `schema.prisma`, migración aplicada, endpoints CRUD implementados, 33 pruebas pasando.
+- **PHASE 07 (Privacidad, consentimientos y seguridad clínica):** `ConsentRecord`, `ServiceCapability`, `IntakeSubmission`, `IntakeResponse`, `ClinicalSafetyRule`, `SafetyAssessment`, `HumanReview`, `ReferralRecord`, `VisitorSession` — implementados en `schema.prisma`, migración aplicada, endpoints CRUD implementados, 22 pruebas pasando en `phase07.test.ts`.
 
 Cada materialización queda sujeta a aprobación humana de la fase correspondiente.

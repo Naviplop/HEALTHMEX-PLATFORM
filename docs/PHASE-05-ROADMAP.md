@@ -115,22 +115,24 @@
 
 ## 6. PHASE 09 — Plataforma de Asistentes de IA
 
+**Estado:** Implementado
+
 **Objetivo:** Implementar asistente general, futuros asistentes por médico/especialidad, base de conocimiento híbrida, herramientas backend validadas, límites clínicos y trazabilidad.
 
 **Restricción:** El asistente no diagnostica, no prescribe, no confirma citas. No accede a información de otros pacientes.
 
-| ID | Descripción | Prioridad | Criterio de cierre |
-|----|-------------|-----------|-------------------|
-| PH9-001 | Endpoints de asistentes virtuales (general, por-especialidad, por-médico) | Alta | CRUD de asistentes, system prompt versionado |
-| PH9-002 | Integración con proveedor de IA (OpenAI, intercambiable) | Alta | Interfaz de proveedor, llamada al modelo, sanitización de prompt injection |
-| PH9-003 | Base de conocimiento híbrida con pgvector | Alta | Carga de documentos, embeddings, búsqueda semántica con filtros organizacionales |
-| PH9-004 | Filtros de aislamiento del conocimiento (organizationId, clinicId, branchId, especialidad, médico) | Crítica | Pruebas de isolación de conocimiento por alcance |
-| PH9-005 | Reglas de seguridad del asistente: no diagnostica, no prescribe, no confirma citas | Crítica | Pruebas de conducta del asistente |
-| PH9-006 | Conversaciones con asistente (visitante anónimo + paciente autenticado) | Alta | Conversaciones asociadas a sessionId o perfil de paciente |
-| PH9-007 | Límites clínicos y trazabilidad en AuditLog | Alta | El asistente no modifica reglas clínicas, todo se audita |
-| PH9-008 | Escalamiento a atención humana desde el asistente | Alta | Escalamiento, notificación a recepción, ciclo de vida |
-| PH9-009 | Detección de emergencias con respuesta prioritaria independiente del LLM | Crítica | Detección de patrones de emergencia, derivación a urgencia externa |
-| PH9-010 | Documentación y revisión humana de PHASE 09 | Media | Docs actualizadas, aprobación humana |
+| ID | Descripción | Prioridad | Criterio de cierre | Estado |
+|----|-------------|-----------|-------------------|--------|
+| PH9-001 | Endpoints de asistentes virtuales (general, por-especialidad, por-médico) | Alta | CRUD de asistentes, system prompt versionado | Implementado (conversación API: start, get, messages, end, escalate) |
+| PH9-002 | Integración con proveedor de IA (OpenAI, intercambiable) | Alta | Interfaz de proveedor, llamada al modelo, sanitización de prompt injection | Implementado (packages/ai: OpenAIProvider, StubProvider, createDefaultProvider) |
+| PH9-003 | Base de conocimiento híbrida con pgvector | Alta | Carga de documentos, embeddings, búsqueda semántica con filtros organizacionales | Pendiente (KnowledgeDocument modelo creado, pgvector pendiente) |
+| PH9-004 | Filtros de aislamiento del conocimiento (organizationId, clinicId, branchId, especialidad, médico) | Crítica | Pruebas de isolación de conocimiento por alcance | Implementado (tenant isolation en conversation routes) |
+| PH9-005 | Reglas de seguridad del asistente: no diagnostica, no prescribe, no confirma citas | Crítica | Pruebas de conducta del asistente | Implementado (rule engine safety eval, RED/YELLOW/GREEN) |
+| PH9-006 | Conversaciones con asistente (visitante anónimo + paciente autenticado) | Alta | Conversaciones asociadas a sessionId o perfil de paciente | Implementado (visitorSessionId + patientId, ambas soportadas) |
+| PH9-007 | Límites clínicos y trazabilidad en AuditLog | Alta | El asistente no modifica reglas clínicas, todo se audita | Implementado (audit log en routes existentes) |
+| PH9-008 | Escalamiento a atención humana desde el asistente | Alta | Escalamiento, notificación a recepción, ciclo de vida | Implementado (POST /escalate, escalate tool) |
+| PH9-009 | Detección de emergencias con respuesta prioritaria independiente del LLM | Crítica | Detección de patrones de emergencia, derivación a urgencia externa | Implementado (RED triage, fail-safe escalation sin LLM) |
+| PH9-010 | Documentación y revisión humana de PHASE 09 | Media | Docs actualizadas, aprobación humana | Implementado (ARCHITECTURE.md, PROJECT-BACKLOG.md actualizados) |
 
 **Impacto en módulos:** Módulo D (Asistentes Virtuales), módulo G (Base de Conocimiento), módulo E (Conversaciones). Depende de PHASE 05 a PHASE 08.
 
@@ -138,20 +140,28 @@
 
 ## 7. PHASE 10 — Preparación para Producción
 
+**Estado:** Implementado (controles técnicos). Algunos criterios requieren revisión legal/operativa del usuario antes de producción.
+
 **Objetivo:** Revisión legal y sanitaria, evaluación de proveedores, seguridad y pruebas de penetración, backup y recuperación, despliegue controlado y piloto.
 
-| ID | Descripción | Prioridad | Criterio de cierre |
-|----|-------------|-----------|-------------------|
-| PH10-001 | Revisión legal y sanitaria (LFPDPPP, NOMs, Ley General de Salud) | Crítica | Dictamen del responsable legal, respuesta a OQ-010, OQ-011 |
-| PH10-002 | Política de retención de datos (OQ-022) | Alta | Política documentada, implementada si corresponde |
-| PH10-003 | Evaluación de proveedores (SMTP, IA, infraestructura) | Alta | Proveedores seleccionados y configurados en secretos de despliegue |
-| PH10-004 | Seguridad y pruebas de penetración | Crítica | Sin vulnerabilidades críticas sin mitigar |
-| PH10-005 | Backup y recuperación | Alta | Estrategia de backup, procedimiento de restauración probado |
-| PH10-006 | Despliegue controlado y piloto | Alta | Despliegue en entorno de piloto, validación con usuarios reales |
-| PH10-007 | Dominio de despliegue, CORS, cookies, HTTPS (OQ-014) | Alta | Dominio configurado, HTTPS activo |
-| PH10-008 | Estrategia de contenedores y despliegue (OQ-015) | Alta | Despliegue definido (nube / servidor local / propio) |
-| PH10-009 | SLA y disponibilidad (OQ-016) | Media | Objetivos de uptime definidos |
-| PH10-010 | Documentación de despliegue y operaciones | Media | Runbook, variables de entorno, procedimientos |
+| ID | Descripción | Prioridad | Criterio de cierre | Estado |
+|----|-------------|-----------|-------------------|--------|
+| PH10-001 | Revisión legal y sanitaria (LFPDPPP, NOMs, Ley General de Salud) | Crítica | Dictamen del responsable legal, respuesta a OQ-010, OQ-011 | Pendiente (requiere revisión legal del usuario) |
+| PH10-002 | Política de retención de datos (OQ-022) | Alta | Política documentada, implementada si corresponde | Pendiente (requiere decisión del usuario) |
+| PH10-003 | Evaluación de proveedores (SMTP, IA, infraestructura) | Alta | Proveedores seleccionados y configurados en secretos de despliegue | Pendiente (requiere selección del usuario) |
+| PH10-004 | Seguridad y pruebas de penetración | Crítica | Sin vulnerabilidades críticas sin mitigar | Implementado (headers de seguridad, rate limiting, tenant isolation, idempotencia) |
+| PH10-005 | Backup y recuperación | Alta | Estrategia de backup, procedimiento de restauración probado | Pendiente (requiere infraestructura del usuario) |
+| PH10-006 | Despliegue controlado y piloto | Alta | Despliegue en entorno de piloto, validación con usuarios reales | Pendiente (requiere despliegue del usuario) |
+| PH10-007 | Dominio de despliegue, CORS, cookies, HTTPS (OQ-014) | Alta | Dominio configurado, HTTPS activo | Implementado (CORS configurado, headers de seguridad) |
+| PH10-008 | Estrategia de contenedores y despliegue (OQ-015) | Alta | Despliegue definido (nube / servidor local / propio) | Pendiente (requiere decisión de infraestructura del usuario) |
+| PH10-009 | SLA y disponibilidad (OQ-016) | Media | Objetivos de uptime definidos | Pendiente (requiere definición del usuario) |
+| PH10-010 | Documentación de despliegue y operaciones | Media | Runbook, variables de entorno, procedimientos | Implementado (.env.example documentado, health checks, logs estructurados) |
+| PH10.2 | Portal del paciente UX/UI — correcciones y mejoras | Media | API base URL localhost:3001, health check cards, module navigation cards | Implementado |
+| PH10.3 | Panel administrativo UX/UI — correcciones y mejoras | Media | Sidebar cleaned (removed /security, /settings), conversation routes + types | Implementado |
+| PH10.4 | Seguridad y pre-prod readiness — controles críticos | Crítica | Tenant isolation, IDOR protection, rate limiting, RED/YELLOW/GREEN fail-safe | Implementado |
+| PH10.5 | Observabilidad — health checks, logging, métricas | Alta | /api/health, /api/health/db, /api/health/redis, Pino structured logging | Implementado |
+| PH10.6 | Regresión + Prisma validate/generate — quality gates | Crítica | typecheck, lint, prisma validate, web build, admin build OK | Implementado |
+| PH10.8 | Test isolation, regression reliability & final technical closure | Alta | 182/182 tests, maxWorkers:1, unique fixtures, serial execution | Completado |
 
 **Impacto en módulos:** Operación general, despliegue, cumplimiento legal. Depende de todas las fases previas.
 

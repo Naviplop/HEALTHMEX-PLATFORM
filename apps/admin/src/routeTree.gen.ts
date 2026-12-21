@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppointmentsIndexRouteImport } from './routes/appointments/index'
+import { Route as AppointmentsNewRouteImport } from './routes/appointments/new'
+import { Route as MessagesIndexRouteImport } from './routes/messages/index'
+import { Route as MessagesConversationIdRouteImport } from './routes/messages/$conversationId'
+import { Route as PatientsIndexRouteImport } from './routes/patients/index'
+import { Route as PatientsPatientIdRouteImport } from './routes/patients/$patientId'
+import { Route as PatientsNewRouteImport } from './routes/patients/new'
+import { Route as AppointmentsAppointmentIdIndexRouteImport } from './routes/appointments/$appointmentId/index'
+import { Route as PatientsPatientIdEditRouteImport } from './routes/patients/$patientId/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppointmentsIndexRoute = AppointmentsIndexRouteImport.update({
+  id: '/appointments/',
+  path: '/appointments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppointmentsNewRoute = AppointmentsNewRouteImport.update({
+  id: '/appointments/new',
+  path: '/appointments/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesIndexRoute = MessagesIndexRouteImport.update({
+  id: '/messages/',
+  path: '/messages/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesConversationIdRoute = MessagesConversationIdRouteImport.update({
+  id: '/messages/$conversationId',
+  path: '/messages/$conversationId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsIndexRoute = PatientsIndexRouteImport.update({
+  id: '/patients/',
+  path: '/patients/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsPatientIdRoute = PatientsPatientIdRouteImport.update({
+  id: '/patients/$patientId',
+  path: '/patients/$patientId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsNewRoute = PatientsNewRouteImport.update({
+  id: '/patients/new',
+  path: '/patients/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppointmentsAppointmentIdIndexRoute =
+  AppointmentsAppointmentIdIndexRouteImport.update({
+    id: '/appointments/$appointmentId/',
+    path: '/appointments/$appointmentId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PatientsPatientIdEditRoute = PatientsPatientIdEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => PatientsPatientIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/appointments/new': typeof AppointmentsNewRoute
+  '/messages/$conversationId': typeof MessagesConversationIdRoute
+  '/patients/$patientId': typeof PatientsPatientIdRouteWithChildren
+  '/patients/new': typeof PatientsNewRoute
+  '/appointments/': typeof AppointmentsIndexRoute
+  '/messages/': typeof MessagesIndexRoute
+  '/patients/': typeof PatientsIndexRoute
+  '/patients/$patientId/edit': typeof PatientsPatientIdEditRoute
+  '/appointments/$appointmentId/': typeof AppointmentsAppointmentIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/appointments/new': typeof AppointmentsNewRoute
+  '/messages/$conversationId': typeof MessagesConversationIdRoute
+  '/patients/$patientId': typeof PatientsPatientIdRouteWithChildren
+  '/patients/new': typeof PatientsNewRoute
+  '/appointments': typeof AppointmentsIndexRoute
+  '/messages': typeof MessagesIndexRoute
+  '/patients': typeof PatientsIndexRoute
+  '/patients/$patientId/edit': typeof PatientsPatientIdEditRoute
+  '/appointments/$appointmentId': typeof AppointmentsAppointmentIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/appointments/new': typeof AppointmentsNewRoute
+  '/messages/$conversationId': typeof MessagesConversationIdRoute
+  '/patients/$patientId': typeof PatientsPatientIdRouteWithChildren
+  '/patients/new': typeof PatientsNewRoute
+  '/appointments/': typeof AppointmentsIndexRoute
+  '/messages/': typeof MessagesIndexRoute
+  '/patients/': typeof PatientsIndexRoute
+  '/patients/$patientId/edit': typeof PatientsPatientIdEditRoute
+  '/appointments/$appointmentId/': typeof AppointmentsAppointmentIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/appointments/new'
+    | '/messages/$conversationId'
+    | '/patients/$patientId'
+    | '/patients/new'
+    | '/appointments/'
+    | '/messages/'
+    | '/patients/'
+    | '/patients/$patientId/edit'
+    | '/appointments/$appointmentId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/appointments/new'
+    | '/messages/$conversationId'
+    | '/patients/$patientId'
+    | '/patients/new'
+    | '/appointments'
+    | '/messages'
+    | '/patients'
+    | '/patients/$patientId/edit'
+    | '/appointments/$appointmentId'
+  id:
+    | '__root__'
+    | '/'
+    | '/appointments/new'
+    | '/messages/$conversationId'
+    | '/patients/$patientId'
+    | '/patients/new'
+    | '/appointments/'
+    | '/messages/'
+    | '/patients/'
+    | '/patients/$patientId/edit'
+    | '/appointments/$appointmentId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppointmentsNewRoute: typeof AppointmentsNewRoute
+  MessagesConversationIdRoute: typeof MessagesConversationIdRoute
+  PatientsPatientIdRoute: typeof PatientsPatientIdRouteWithChildren
+  PatientsNewRoute: typeof PatientsNewRoute
+  AppointmentsIndexRoute: typeof AppointmentsIndexRoute
+  MessagesIndexRoute: typeof MessagesIndexRoute
+  PatientsIndexRoute: typeof PatientsIndexRoute
+  AppointmentsAppointmentIdIndexRoute: typeof AppointmentsAppointmentIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,93 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/appointments/': {
+      id: '/appointments/'
+      path: '/appointments'
+      fullPath: '/appointments/'
+      preLoaderRoute: typeof AppointmentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/appointments/new': {
+      id: '/appointments/new'
+      path: '/appointments/new'
+      fullPath: '/appointments/new'
+      preLoaderRoute: typeof AppointmentsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages/': {
+      id: '/messages/'
+      path: '/messages'
+      fullPath: '/messages/'
+      preLoaderRoute: typeof MessagesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages/$conversationId': {
+      id: '/messages/$conversationId'
+      path: '/messages/$conversationId'
+      fullPath: '/messages/$conversationId'
+      preLoaderRoute: typeof MessagesConversationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/': {
+      id: '/patients/'
+      path: '/patients'
+      fullPath: '/patients/'
+      preLoaderRoute: typeof PatientsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId': {
+      id: '/patients/$patientId'
+      path: '/patients/$patientId'
+      fullPath: '/patients/$patientId'
+      preLoaderRoute: typeof PatientsPatientIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/new': {
+      id: '/patients/new'
+      path: '/patients/new'
+      fullPath: '/patients/new'
+      preLoaderRoute: typeof PatientsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/appointments/$appointmentId/': {
+      id: '/appointments/$appointmentId/'
+      path: '/appointments/$appointmentId'
+      fullPath: '/appointments/$appointmentId/'
+      preLoaderRoute: typeof AppointmentsAppointmentIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients/$patientId/edit': {
+      id: '/patients/$patientId/edit'
+      path: '/edit'
+      fullPath: '/patients/$patientId/edit'
+      preLoaderRoute: typeof PatientsPatientIdEditRouteImport
+      parentRoute: typeof PatientsPatientIdRoute
+    }
   }
 }
 
+interface PatientsPatientIdRouteChildren {
+  PatientsPatientIdEditRoute: typeof PatientsPatientIdEditRoute
+}
+
+const PatientsPatientIdRouteChildren: PatientsPatientIdRouteChildren = {
+  PatientsPatientIdEditRoute: PatientsPatientIdEditRoute,
+}
+
+const PatientsPatientIdRouteWithChildren =
+  PatientsPatientIdRoute._addFileChildren(PatientsPatientIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppointmentsNewRoute: AppointmentsNewRoute,
+  MessagesConversationIdRoute: MessagesConversationIdRoute,
+  PatientsPatientIdRoute: PatientsPatientIdRouteWithChildren,
+  PatientsNewRoute: PatientsNewRoute,
+  AppointmentsIndexRoute: AppointmentsIndexRoute,
+  MessagesIndexRoute: MessagesIndexRoute,
+  PatientsIndexRoute: PatientsIndexRoute,
+  AppointmentsAppointmentIdIndexRoute: AppointmentsAppointmentIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,9 +3,9 @@
 **Project:** Healthmex Platform  
 **Version:** 1.0  
 **Date:** 2026-12-01  
-**Phase:** Architecture Extension — Patient Identity, Third-Party Representation, Clinical Safety & Legal Compliance  
-**Status:** Draft — Pending Human Approval  
-**Scope:** Documentación del modelo de seguridad. No se modifica código funcional, dependencias ni migraciones en esta tarea.
+**Phase:** PHASE 07 — Privacidad, Consentimientos y Seguridad Clínica (implementado)  
+**Status:** Implementado — Dictamen GREEN  
+**Scope:** Implementación completa del modelo de seguridad: IAM con JWT/RBAC en 39 rutas, consentimiento A-D, sesiones de visitante públicas, triaje clínico RED/YELLOW/GREEN independiente del LLM, referrals, multitenant isolation, audit logging.
 
 ---
 
@@ -150,6 +150,32 @@ La seguridad de HEALTHMEX está diseñada desde la fundación sobre tres capas:
 
 ---
 
-## 8. No se modifica código ni dependencias
+## 8. Estado de implementación (PHASE 07 — Completado)
 
-Esta documentación describe el modelo de seguridad propuesto. En esta tarea no se edita código funcional, no se agregan dependencias, no se modifica `schema.prisma` ni migraciones. La implementación queda para PHASE 05, sujeta a aprobación humana.
+El módulo de seguridad clínica y privacidad está implementado en PHASE 07:
+
+- **ConsentRecord:** CRUD con 4 tipos de consentimiento (CITAS_CONTACTO / A, DATOS_PERSONALES / B, ACCESO_CLINICO / C, CONSENTIMIENTO_INFORMADO / D), retiro inmutable, filtrado por organización.
+- **ServiceCapability:** CRUD de capacidades de servicio por clínica/sucursal.
+- **IntakeSubmission / IntakeResponse:** Cuestionario de admisión con respuestas.
+- **ClinicalSafetyRule:** Reglas versionadas aprobadas por responsable médico.
+- **SafetyAssessment:** Triaje RED/YELLOW/GREEN (automático via motor de reglas o manual).
+- **HumanReview:** Revisión humana para evaluaciones YELLOW.
+- **ReferralRecord:** Derivación a urgencia externa (solo RED).
+- **VisitorSession:** Sesiones públicas sin autenticación, TTL configurable, IDs aleatorios, protección IDOR + expiración.
+- **rule-engine.ts:** Motor de reglas independiente del LLM.
+- **Rutas públicas:** `POST /api/v1/visitor/sessions`, `GET /api/v1/visitor/sessions/:sessionId`, `DELETE /api/v1/visitor/sessions/:sessionId` (sin auth).
+- **Permisos RBAC añadidos en bootstrap:** `consent:create/read/withdraw`, `serviceCapability:create/read/update/delete`, `intake:create/read`, `clinicalSafetyRule:create/read/update`, `safetyAssessment:create/read`, `humanReview:create/read`, `referralRecord:create/read`.
+- **Pruebas:** 22 pruebas de integración pasando en `apps/api/src/phase07.test.ts`. Suite completa: 156 pruebas pasando.
+- **Calidad:** typecheck, lint y build pasan con 0 errores.
+
+**Reglas de seguridad transversales actualizadas (SEC-017 a SEC-020):**
+
+| ID | Regla |
+|----|-------|
+| SEC-017 | Las sesiones de visitante son públicas (sin autenticación) pero requieren `organizationId` y `clinicId` válidos. Expiración por TTL y protección contra IDOR. |
+| SEC-018 | Los registros de consentimiento son inmutables: retiros crean nuevos registros con `granted = false`, nunca se edita ni elimina el original. |
+| SEC-019 | Los `ReferralRecord` solo pueden crearse para evaluaciones con resultado RED (triaje de urgencia). |
+| SEC-020 | El motor de reglas de triaje es determinista e independiente del LLM. No se pueden crear ni modificar reglas clínicas vía LLM.
+
+---
+

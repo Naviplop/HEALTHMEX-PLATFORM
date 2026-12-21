@@ -66,6 +66,13 @@ export class TenantError extends AppError {
   }
 }
 
+export class AuthenticationError extends AppError {
+  constructor(message = "Authentication required") {
+    super(message, 401, "AuthenticationError");
+    this.name = "AuthenticationError";
+  }
+}
+
 // ============================================================
 // Error handler for Fastify
 // ============================================================

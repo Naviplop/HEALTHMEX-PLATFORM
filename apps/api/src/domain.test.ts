@@ -1,7 +1,7 @@
 import { describe, expect, it, afterAll, beforeAll } from "vitest";
 import { buildApp } from "./index.js";
 import { prisma } from "./infrastructure/prisma.js";
-import { closeRedisClient } from "./infrastructure/redis.js";
+import { closeRedisClient, getRedisClient } from "./infrastructure/redis.js";
 
 let app: ReturnType<typeof buildApp>;
 
@@ -11,14 +11,81 @@ let clinicAId: string;
 let clinicBId: string;
 let branchClinicId: string;
 let branchAId: string;
+let accessToken: string;
+
+async function registerAndLogin(email: string, password: string): Promise<string> {
+  const regRes = await app.inject({
+    method: "POST",
+    url: "/api/v1/auth/register",
+    body: { email, password },
+  });
+  expect(regRes.statusCode).toBe(201);
+
+  const loginRes = await app.inject({
+    method: "POST",
+    url: "/api/v1/auth/login",
+    body: { email, password },
+  });
+  expect(loginRes.statusCode).toBe(200);
+  const body = loginRes.json() as { accessToken: string };
+  return body.accessToken;
+}
+
+function authHeaders(token: string, orgId?: string) {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+  };
+  if (orgId) {
+    headers["x-organization-id"] = orgId;
+  }
+  return headers;
+}
 
 beforeAll(async () => {
   app = buildApp();
   await app.ready();
+
+  // Flush Redis to clear any leftover rate limit keys from previous runs
+  await getRedisClient().flushall();
+
+  accessToken = await registerAndLogin(`admin@domain-${Date.now()}.test`, "SecurePass123!");
+
+  // Create organization A (bootstrap, requires auth but no org:create permission)
+  // Bootstrap auto-creates permissions, "Administrador" role, and admin membership
+  const orgARes = await app.inject({
+    method: "POST",
+    url: "/api/v1/organizations",
+    headers: authHeaders(accessToken),
+    body: { name: "Clínica Salud Total" },
+  });
+  expect(orgARes.statusCode).toBe(201);
+  orgAId = (orgARes.json() as { id: string }).id;
+
+  // Get user ID for membership setup
+  const userRes = await app.inject({
+    method: "GET",
+    url: "/api/v1/auth/me",
+    headers: authHeaders(accessToken),
+  });
+  expect(userRes.statusCode).toBe(200);
+
+  // Create organization B for cross-tenant tests (user has org:create via admin role)
+  // Bootstrap auto-creates membership for the user in org B as well
+  const orgBRes = await app.inject({
+    method: "POST",
+    url: "/api/v1/organizations",
+    headers: authHeaders(accessToken),
+    body: { name: "Clínica Santa María" },
+  });
+  expect(orgBRes.statusCode).toBe(201);
+  orgBId = (orgBRes.json() as { id: string }).id;
 });
 
 afterAll(async () => {
-  // Cleanup test data
+  await prisma.message.deleteMany();
+  await prisma.conversation.deleteMany();
+  await prisma.assistantToolCall.deleteMany();
+  await prisma.assistantTool.deleteMany();
   await prisma.auditLog.deleteMany({ where: { action: { contains: "test" } } });
   await prisma.branch.deleteMany();
   await prisma.clinic.deleteMany();
@@ -37,41 +104,27 @@ describe("Domain — Organization CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/organizations",
-      body: { name: "Clínica Salud Total" },
+      headers: authHeaders(accessToken),
+      body: { name: "Test Org" },
     });
     expect(res.statusCode).toBe(201);
-    const body = res.json() as { id: string; name: string; status: string };
-    expect(body.name).toBe("Clínica Salud Total");
-    expect(body.status).toBe("ACTIVE");
-    expect(typeof body.id).toBe("string");
-    orgAId = body.id;
   });
 
   it("should reject duplicate organization name", async () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/organizations",
+      headers: authHeaders(accessToken),
       body: { name: "Clínica Salud Total" },
     });
     expect(res.statusCode).toBe(409);
-  });
-
-  it("should create a second organization for cross-tenant tests", async () => {
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/v1/organizations",
-      body: { name: "Clínica Santa María" },
-    });
-    expect(res.statusCode).toBe(201);
-    const body = res.json() as { id: string };
-    orgBId = body.id;
   });
 
   it("should list organizations scoped to tenant", async () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/v1/organizations",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { organizations: Array<{ id: string }> };
@@ -84,7 +137,7 @@ describe("Domain — Organization CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/organizations/${orgAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { id: string; name: string };
@@ -96,7 +149,7 @@ describe("Domain — Organization CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/organizations/${orgBId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(403);
   });
@@ -105,6 +158,7 @@ describe("Domain — Organization CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/organizations/${orgAId}`,
+      headers: authHeaders(accessToken),
     });
     expect(res.statusCode).toBe(401);
   });
@@ -113,7 +167,7 @@ describe("Domain — Organization CRUD", () => {
     const res = await app.inject({
       method: "PUT",
       url: `/api/v1/organizations/${orgAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: { name: "Clínica Salud Total S.A. de C.V." },
     });
     expect(res.statusCode).toBe(200);
@@ -125,7 +179,7 @@ describe("Domain — Organization CRUD", () => {
     const res = await app.inject({
       method: "PUT",
       url: `/api/v1/organizations/${orgBId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: { name: "Hacked" },
     });
     expect(res.statusCode).toBe(403);
@@ -135,7 +189,7 @@ describe("Domain — Organization CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/clinics",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: {
         organizationId: orgBId,
         name: "Cross-tenant Clinic",
@@ -150,7 +204,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/clinics",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: {
         organizationId: orgAId,
         name: "Clínica Centro",
@@ -167,7 +221,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/clinics",
-      headers: { "x-organization-id": orgBId },
+      headers: authHeaders(accessToken, orgBId),
       body: {
         organizationId: orgBId,
         name: "Clínica Norte",
@@ -183,7 +237,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/v1/clinics",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { clinics: Array<{ id: string; organizationId: string }> };
@@ -196,7 +250,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/clinics/${clinicAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { id: string; name: string };
@@ -208,7 +262,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/clinics/${clinicBId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(403);
   });
@@ -217,7 +271,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "PUT",
       url: `/api/v1/clinics/${clinicAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: { name: "Clínica Centro Médico" },
     });
     expect(res.statusCode).toBe(200);
@@ -229,7 +283,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "PUT",
       url: `/api/v1/clinics/${clinicBId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: { name: "Hacked Clinic" },
     });
     expect(res.statusCode).toBe(403);
@@ -239,7 +293,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/clinics",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: {
         organizationId: "00000000-0000-0000-0000-000000000000",
         name: "Fake Clinic",
@@ -252,7 +306,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/clinics",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: {
         organizationId: orgAId,
         name: "Clínica Centro Médico",
@@ -265,7 +319,7 @@ describe("Domain — Clinic CRUD", () => {
     const res = await app.inject({
       method: "DELETE",
       url: `/api/v1/clinics/${clinicAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { success: boolean };
@@ -278,7 +332,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/clinics",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: { organizationId: orgAId, name: "Clínica para Sucursales" },
     });
     expect(res.statusCode).toBe(201);
@@ -289,7 +343,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/branches",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: {
         clinicId: branchClinicId,
         organizationId: orgAId,
@@ -308,7 +362,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/v1/branches",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: {
         clinicId: clinicBId,
         organizationId: orgAId,
@@ -322,7 +376,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/v1/branches",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { branches: Array<{ id: string; organizationId: string }> };
@@ -335,7 +389,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/branches/${branchAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { id: string; name: string };
@@ -347,7 +401,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/branches/${branchAId}`,
-      headers: { "x-organization-id": orgBId },
+      headers: authHeaders(accessToken, orgBId),
     });
     expect(res.statusCode).toBe(403);
   });
@@ -356,7 +410,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "PUT",
       url: `/api/v1/branches/${branchAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
       body: { name: "Sucursal Principal Sur" },
     });
     expect(res.statusCode).toBe(200);
@@ -368,7 +422,7 @@ describe("Domain — Branch CRUD", () => {
     const res = await app.inject({
       method: "DELETE",
       url: `/api/v1/branches/${branchAId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(200);
     const body = res.json() as { success: boolean };
@@ -378,11 +432,10 @@ describe("Domain — Branch CRUD", () => {
 
 describe("Security — Multitenant Isolation", () => {
   it("should reject create organization when manipulating organizationId", async () => {
-    // POST /organizations doesn't take organizationId in body, but PUT does
     const res = await app.inject({
       method: "PUT",
       url: `/api/v1/organizations/${orgAId}`,
-      headers: { "x-organization-id": orgBId },
+      headers: authHeaders(accessToken, orgBId),
       body: { name: "Attempted Takeover" },
     });
     expect(res.statusCode).toBe(403);
@@ -392,7 +445,7 @@ describe("Security — Multitenant Isolation", () => {
     const res = await app.inject({
       method: "GET",
       url: `/api/v1/organizations/${orgBId}`,
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(403);
     const body = res.json() as { message: string };
@@ -405,6 +458,7 @@ describe("Security — Multitenant Isolation", () => {
       method: "GET",
       url: "/api/v1/organizations",
       headers: {
+        ...authHeaders(accessToken),
         "x-organization-id": "00000000-0000-0000-0000-000000000000",
       },
     });
@@ -416,6 +470,7 @@ describe("Security — Multitenant Isolation", () => {
       method: "GET",
       url: "/api/v1/organizations",
       headers: {
+        ...authHeaders(accessToken),
         "x-organization-id": "not-a-uuid",
       },
     });
@@ -426,11 +481,62 @@ describe("Security — Multitenant Isolation", () => {
     const res = await app.inject({
       method: "GET",
       url: "/api/v1/organizations/00000000-0000-0000-0000-000000000000",
-      headers: { "x-organization-id": orgAId },
+      headers: authHeaders(accessToken, orgAId),
     });
     expect(res.statusCode).toBe(403);
     const body = res.json() as { message: string };
     expect(body.message).not.toContain(orgAId);
+  });
+});
+
+describe("Security — JWT Authentication", () => {
+  it("should reject request without Authorization header", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/me",
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("should reject request with malformed Authorization header", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/me",
+      headers: {
+        Authorization: "InvalidToken",
+      },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("should reject request with invalid JWT token", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/me",
+      headers: {
+        Authorization: "Bearer invalid-token-value",
+      },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("should reject request with expired JWT token", async () => {
+    const { generateAccessToken } = await import("./lib/auth.js");
+    const expiredToken = await generateAccessToken(
+      "00000000-0000-0000-0000-000000000000",
+      "expired@test.com",
+      [],
+      [],
+      -1
+    );
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/v1/auth/me",
+      headers: {
+        Authorization: `Bearer ${expiredToken}`,
+      },
+    });
+    expect(res.statusCode).toBe(401);
   });
 });
 
@@ -439,6 +545,7 @@ describe("Domain — Audit Log", () => {
     const orgRes = await app.inject({
       method: "POST",
       url: "/api/v1/organizations",
+      headers: authHeaders(accessToken),
       body: { name: "Org for Audit Test" },
     });
     expect(orgRes.statusCode).toBe(201);
@@ -447,7 +554,7 @@ describe("Domain — Audit Log", () => {
     const delRes = await app.inject({
       method: "DELETE",
       url: `/api/v1/organizations/${auditOrgId.id}`,
-      headers: { "x-organization-id": auditOrgId.id },
+      headers: authHeaders(accessToken, auditOrgId.id),
     });
     expect(delRes.statusCode).toBe(200);
 

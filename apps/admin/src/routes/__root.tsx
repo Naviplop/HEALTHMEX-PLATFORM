@@ -1,4 +1,5 @@
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRoute } from "@tanstack/react-router";
+import { Layout } from "@/components/layout/layout";
 
 export const Route = createRootRoute({
   component: Root,
@@ -11,8 +12,8 @@ function Root() {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body>
-        <Outlet />
+      <body className="m-0 p-0">
+        <Layout />
       </body>
     </html>
   );

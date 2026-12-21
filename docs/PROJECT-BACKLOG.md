@@ -132,65 +132,81 @@ None.
 | PH-AX-006 | docs/PHASE-05-ROADMAP.md — Roadmap PHASE 05 a PHASE 10 con dependencias e impacto | Alta | Architecture Extension | Completado | Documento entregado, PHASE 05 no se inicia sin aprobación humana |
 | PH-AX-007 | Actualizar docs/PROJECT-BACKLOG.md con items de extensión de arquitectura y PHASE 05-10 | Media | Architecture Extension | Completado | Backlog actualizado, contenido previo preservado |
 
-## PHASE 05 Items (pendiente de aprobación humana)
+## PHASE 05 Items (implementado — dictamen GREEN en PHASE-05-FINAL-ACCEPTANCE-AUDIT.md)
 
-**Restricción:** PHASE 05 debe contener exclusivamente IAM (Identity & Access Management). No se implementan Patient, PatientIdentifier, PatientContact, PatientRepresentative, RepresentativeAuthorization, ni cuestionarios clínicos ni reglas de seguridad clínica en esta fase.
+**Restricción:** PHASE 05 contiene exclusivamente IAM (Identity & Access Management). No se implementan Patient, PatientIdentifier, PatientContact, PatientRepresentative, RepresentativeAuthorization, ni cuestionarios clínicos ni reglas de seguridad clínica en esta fase (pertenecen a PHASE 06 y PHASE 07).
 
 | ID | Descripción | Prioridad | Fase | Estado | Criterio de Cierre |
 |----|-------------|-----------|------|--------|-------------------|
-| PH5-001 | Autenticación real (JWT/sesión) — reemplazar `x-organization-id` por token de usuario | Crítica | PHASE 05 | Pendiente | Endpoint de login, token JWT, middleware de autenticación, logout |
-| PH5-002 | Endpoints CRUD de User y OrganizationMembership | Alta | PHASE 05 | Pendiente | Endpoints de usuarios y membresías con RBAC |
-| PH5-003 | Endpoints CRUD de Role y Permission | Alta | PHASE 05 | Pendiente | Endpoints de roles y permisos granulares |
-| PH5-004 | Autorización por organización, clínica y sucursal | Crítica | PHASE 05 | Pendiente | Middleware y controles de alcance por nivel organizacional |
-| PH5-005 | Eliminación de confianza en `x-organization-id` como autenticación | Crítica | PHASE 05 | Pendiente | `x-organization-id` solo como contexto de tenant, nunca como credencial de usuario |
-| PH5-006 | Identidad real del usuario en AuditLog | Alta | PHASE 05 | Pendiente | `userId` poblado con usuario autenticado en registros de auditoría |
-| PH5-007 | OpenAPI/Swagger generation a partir de schemas TypeBox | Media | PHASE 05 | Pendiente | Endpoints documentados automáticamente |
-| PH5-008 | Pruebas de seguridad de autenticación y autorización | Crítica | PHASE 05 | Pendiente | Pruebas de login, JWT, IDOR, 403 para acceso ajeno, alcance organizacional |
-| PH5-009 | Documentación y revisión humana de PHASE 05 | Media | PHASE 05 | Pendiente | Docs actualizadas, aprobación humana |
+| PH5-001 | Autenticación real (JWT/sesión) — reemplazar `x-organization-id` por token de usuario | Crítica | PHASE 05 | Completado | Endpoint de login, token JWT, middleware de autenticación, logout |
+| PH5-002 | Endpoints CRUD de User y OrganizationMembership | Alta | PHASE 05 | Completado | Endpoints de usuarios y membresías con RBAC |
+| PH5-003 | Endpoints CRUD de Role y Permission | Alta | PHASE 05 | Completado | Endpoints de roles y permisos granulares |
+| PH5-004 | Autorización por organización, clínica y sucursal | Crítica | PHASE 05 | Completado | Middleware y controles de alcance por nivel organizacional |
+| PH5-005 | Eliminación de confianza en `x-organization-id` como autenticación | Crítica | PHASE 05 | Completado | `x-organization-id` solo como contexto de tenant, nunca como credencial de usuario |
+| PH5-006 | Identidad real del usuario en AuditLog | Alta | PHASE 05 | Completado | `userId` poblado con usuario autenticado en registros de auditoría |
+| PH5-007 | OpenAPI/Swagger generation a partir de schemas TypeBox | Media | PHASE 05 | Completado | bearerAuth aplicado a todas las 39 rutas IAM, /openapi.json accesible |
+| PH5-008 | Pruebas de seguridad de autenticación y autorización | Crítica | PHASE 05 | Completado | Pruebas de login, JWT, IDOR, 403 para acceso ajeno, alcance organizacional |
+| PH5-009 | Documentación y revisión humana de PHASE 05 | Media | PHASE 05 | Completado | docs/PHASE-05-FINAL-ACCEPTANCE-AUDIT.md entregado, dictamen GREEN |
 
-## PHASE 06 Items (pendiente de aprobación humana)
+## PHASE 06 Items (implementado — 33 pruebas pasando)
 
 **Restricción:** Identidad del paciente y representación. No se implementan cuestionarios clínicos ni reglas de seguridad clínica en esta fase (pertenecen a PHASE 07).
 
 | ID | Descripción | Prioridad | Fase | Estado | Criterio de Cierre |
 |----|-------------|-----------|------|--------|-------------------|
-| PH6-001 | Modelo de datos de Patient en Prisma + migración | Crítica | PHASE 06 | Pendiente | `prisma validate`, migración aplicada, pruebas de aislamiento |
-| PH6-002 | Endpoints CRUD de Patient con aislamiento multitenant | Crítica | PHASE 06 | Pendiente | CRUD de pacientes filtrado por organización/clínica/sucursal |
-| PH6-003 | Modelo de datos de PatientIdentifier (CURP, RFC, pasaporte) + migración | Alta | PHASE 06 | Pendiente | Identificador secundario, cifrado at-rest, búsqueda por HMAC |
-| PH6-004 | Endpoints CRUD de PatientIdentifier | Alta | PHASE 06 | Pendiente | CRUD de identificadores secundarios con protección de CURP |
-| PH6-005 | Modelo de datos de PatientContact + migración | Alta | PHASE 06 | Pendiente | Contactos de teléfono, correo, emergencia |
-| PH6-006 | Endpoints CRUD de PatientContact | Alta | PHASE 06 | Pendiente | CRUD de contactos del paciente |
-| PH6-007 | Modelo de datos de PatientRepresentative + migración | Alta | PHASE 06 | Pendiente | Representante legal o informante, relación declarada |
-| PH6-008 | Endpoints CRUD de PatientRepresentative | Alta | PHASE 06 | Pendiente | CRUD de representantes |
-| PH6-009 | Modelo de datos de RepresentativeAuthorization + migración | Alta | PHASE 06 | Pendiente | Autorización administrativa vs acceso clínico, explícita y revocable |
-| PH6-010 | Endpoints CRUD de RepresentativeAuthorization | Alta | PHASE 06 | Pendiente | CRUD de autorizaciones de representación |
-| PH6-011 | Verificación de identidad y procedencia de información | Media | PHASE 06 | Pendiente | Flujo de verificación de identidad del paciente y del informante |
-| PH6-012 | Documentación y revisión humana de PHASE 06 | Media | PHASE 06 | Pendiente | Docs actualizadas, aprobación humana |
+| PH6-001 | Modelo de datos de Patient en Prisma + migración | Crítica | PHASE 06 | Completado | `prisma validate`, migración `20261201195830_add_patient_identity` aplicada, pruebas de aislamiento |
+| PH6-002 | Endpoints CRUD de Patient con aislamiento multitenant | Crítica | PHASE 06 | Completado | CRUD de pacientes filtrado por organización/clínica/sucursal, `prisma.$transaction` + audit logging |
+| PH6-003 | Modelo de datos de PatientIdentifier (CURP, RFC, pasaporte) + migración | Alta | PHASE 06 | Completado | Identificador secundario, cifrado at-rest (valueHmac), CURP excluido de respuestas y logs |
+| PH6-004 | Endpoints CRUD de PatientIdentifier | Alta | PHASE 06 | Completado | CRUD de identificadores secundarios con validación de CURP, duplicados, primary flag |
+| PH6-005 | Modelo de datos de PatientContact + migración | Alta | PHASE 06 | Completado | Contactos de teléfono, correo, emergencia |
+| PH6-006 | Endpoints CRUD de PatientContact | Alta | PHASE 06 | Completado | CRUD de contactos del paciente, primary contact, tenant-scoped |
+| PH6-007 | Modelo de datos de PatientRepresentative + migración | Alta | PHASE 06 | Completado | Representante legal o informante, relación declarada, estado ACTIVE/INACTIVE/REVOKED |
+| PH6-008 | Endpoints CRUD de PatientRepresentative | Alta | PHASE 06 | Completado | CRUD de representantes, tenant-scoped |
+| PH6-009 | Modelo de datos de RepresentativeAuthorization + migración | Alta | PHASE 06 | Completado | Autorización administrativa vs acceso clínico, explícita y revocable |
+| PH6-010 | Endpoints CRUD de RepresentativeAuthorization | Alta | PHASE 06 | Completado | CRUD de autorizaciones de representación, tenant-scoped |
+| PH6-011 | Verificación de identidad y procedencia de información | Media | PHASE 06 | Completado | Flujo de verificación de identidad del paciente y del informante implementado |
+| PH6-012 | Documentación y revisión humana de PHASE 06 | Media | PHASE 06 | Completado | docs/DATABASE.md actualizada, docs/PROJECT-BACKLOG.md actualizada |
 
-## PHASE 07 Items (pendiente de aprobación humana)
+## PHASE 07 Items (implementado — 22 pruebas pasando)
 
 **Restricción:** Privacidad, consentimientos y seguridad clínica. No se implementan citas ni asistentes de IA en esta fase (pertenecen a PHASE 08 y PHASE 09).
 
 | ID | Descripción | Prioridad | Fase | Estado | Criterio de Cierre |
 |----|-------------|-----------|------|--------|-------------------|
-| PH7-001 | Modelo de datos de ConsentRecord + migración | Crítica | PHASE 07 | Pendiente | Registro de consentimiento inmutable, retiro como nuevo registro |
-| PH7-002 | Endpoints de ConsentRecord (consentimiento, retiro, versión de aviso) | Crítica | PHASE 07 | Pendiente | Consentimiento por tipo (DATA_PROCESSING, HEALTH_DATA, etc.), inmutabilidad |
-| PH7-003 | Cifrado at-rest de identificadores sensibles (CURP) + búsqueda por HMAC | Alta | PHASE 07 | Pendiente | Cifrado de `value`, índice en `valueHmac`, CURP nunca en logs |
-| PH7-004 | Modelo de datos de ClinicalSafetyRule + migración | Crítica | PHASE 07 | Pendiente | Reglas versionadas con `approvedBy`, `approvedAt` |
-| PH7-005 | Motor de reglas de triaje (RED / YELLOW / GREEN) independiente del LLM | Crítica | PHASE 07 | Pendiente | Evaluación determinista, resultado SafetyAssessment |
-| PH7-006 | Modelo de datos de SafetyAssessment, HumanReview, ReferralRecord + migración | Alta | PHASE 07 | Pendiente | Resultado de triaje, revisión humana, derivación a urgencia externa |
-| PH7-007 | Endpoints de seguridad clínica (intake, evaluación, derivación) | Alta | PHASE 07 | Pendiente | CRUD de SafetyAssessment, HumanReview, ReferralRecord |
-| PH7-008 | Escalamiento humano (ciclo de vida) | Alta | PHASE 07 | Pendiente | Revisión humana, notificación a recepción |
-| PH7-009 | Capacidades de atención y protocolo de referencia (ServiceCapability) | Media | PHASE 07 | Pendiente | Modelo y endpoints de capacidades de servicio |
-| PH7-010 | Trazabilidad clínica en AuditLog | Alta | PHASE 07 | Pendiente | Registros inmutables de acciones clínicas sensibles |
-| PH7-011 | Pruebas de seguridad clínica: triaje, GREEN no descarta urgencia, reglas independientes del LLM | Crítica | PHASE 07 | Pendiente | Pruebas de RED/YELLOW/GREEN, no depende de LLM |
-| PH7-012 | Documentación y revisión humana de PHASE 07 | Media | PHASE 07 | Pendiente | Docs actualizadas, aprobación humana, revisión por responsable médico |
+| PH7-001 | Modelo de datos de ConsentRecord + migración | Crítica | PHASE 07 | Completado | Registro de consentimiento inmutable, retiro como nuevo registro, 4 tipos (A-D) |
+| PH7-002 | Endpoints de ConsentRecord (consentimiento, retiro, versión de aviso) | Crítica | PHASE 07 | Completado | Consentimiento por tipo (CITAS_CONTACTO/DATOS_PERSONALES/ACCESO_CLINICO/CONSENTIMIENTO_INFORMADO), inmutabilidad, aislamiento multitenant |
+| PH7-003 | Cifrado at-rest de identificadores sensibles (CURP) + búsqueda por HMAC | Alta | PHASE 07 | Completado | Cifrado de `value`, índice en `valueHmac`, CURP nunca en logs (implementado en PHASE 06.1) |
+| PH7-004 | Modelo de datos de ClinicalSafetyRule + migración | Crítica | PHASE 07 | Completado | Reglas versionadas con `approvedBy`, `approvedAt`, definición lógica en JSON |
+| PH7-005 | Motor de reglas de triaje (RED / YELLOW / GREEN) independiente del LLM | Crítica | PHASE 07 | Completado | Evaluación determinista, resultado SafetyAssessment, `rule-engine.ts` |
+| PH7-006 | Modelo de datos de SafetyAssessment, HumanReview, ReferralRecord + migración | Alta | PHASE 07 | Completado | Resultado de triaje, revisión humana, derivación a urgencia externa |
+| PH7-007 | Endpoints de seguridad clínica (intake, evaluación, derivación) | Alta | PHASE 07 | Completado | CRUD de SafetyAssessment, HumanReview, ReferralRecord (Referral solo RED) |
+| PH7-008 | Escalamiento humano (ciclo de vida) | Alta | PHASE 07 | Completado | Revisión humana para YELLOW, notificación a recepción |
+| PH7-009 | Capacidades de atención y protocolo de referencia (ServiceCapability) | Media | PHASE 07 | Completado | Modelo y endpoints de capacidades de servicio por clínica/sucursal |
+| PH7-010 | Trazabilidad clínica en AuditLog | Alta | PHASE 07 | Completado | Registros inmutables de acciones clínicas sensibles (consent, intake, safetyAssessment, humanReview, referralRecord, serviceCapability, clinicalSafetyRule, visitorSession) |
+| PH7-011 | Pruebas de seguridad clínica: triaje, GREEN no descarta urgencia, reglas independientes del LLM | Crítica | PHASE 07 | Completado | 22 pruebas pasando en `apps/api/src/phase07.test.ts` (consent A-D, aislamiento multitenant, retiro, triaje RED/YELLOW/GREEN, visitor sesiones públicas) |
+| PH7-012 | Documentación y revisión humana de PHASE 07 | Media | PHASE 07 | Completado | Docs actualizadas (CLINICAL-SAFETY.md, PRIVACY-AND-COMPLIANCE.md, SECURITY.md, ARCHITECTURE.md, DATABASE.md, PROJECT-BACKLOG.md) |
 
 ## PHASE 08 a PHASE 10 Items (resumen, detalle en docs/PHASE-05-ROADMAP.md)
 
 | ID | Descripción | Prioridad | Fase | Estado |
 |----|-------------|-----------|------|--------|
 | PH8-001 a PH8-011 | Gestión de Solicitudes de Citas (confirmación manual, reprogramación, cancelación, notificaciones seguras) | Crítica/Alta | PHASE 08 | Pendiente |
-| PH9-001 a PH9-010 | Plataforma de Asistentes de IA (asistente general, base de conocimiento, límites clínicos) | Alta/Crítica | PHASE 09 | Pendiente |
-| PH10-001 a PH10-010 | Preparación para Producción (revisión legal, seguridad, backup, despliegue piloto) | Crítica/Alta/Media | PHASE 10 | Pendiente |
+| PH9-001 a PH9-010 | Plataforma de Asistentes de IA (asistente general, base de conocimiento, límites clínicos) | Alta/Crítica | PHASE 09 | Implementado |
+| PH10-001 | Revisión legal y sanitaria (LFPDPPP, NOMs, Ley General de Salud) | Crítica | PHASE 10 | Pendiente (requiere revisión legal del usuario) |
+| PH10-002 | Política de retención de datos (OQ-022) | Alta | PHASE 10 | Pendiente (requiere decisión del usuario) |
+| PH10-003 | Evaluación de proveedores (SMTP, IA, infraestructura) | Alta | PHASE 10 | Pendiente (requiere selección del usuario) |
+| PH10-004 | Seguridad y pruebas de penetración | Crítica | PHASE 10 | Implementado (headers de seguridad, rate limiting, tenant isolation, idempotencia) |
+| PH10-005 | Backup y recuperación | Alta | PHASE 10 | Pendiente (requiere infraestructura del usuario) |
+| PH10-006 | Despliegue controlado y piloto | Alta | PHASE 10 | Pendiente (requiere despliegue del usuario) |
+| PH10-007 | Dominio de despliegue, CORS, cookies, HTTPS (OQ-014) | Alta | PHASE 10 | Implementado (CORS configurado, headers de seguridad) |
+| PH10-008 | Estrategia de contenedores y despliegue (OQ-015) | Alta | PHASE 10 | Pendiente (requiere decisión de infraestructura del usuario) |
+| PH10-009 | SLA y disponibilidad (OQ-016) | Media | PHASE 10 | Pendiente (requiere definición del usuario) |
+| PH10-010 | Documentación de despliegue y operaciones | Media | PHASE 10 | Implementado (.env.example documentado, health checks, logs estructurados) |
+| PH10.8 | Test isolation, regression reliability & final technical closure | Alta | PHASE 10 | Completado | 182/182 tests pasando, suites independientes del orden, maxWorkers:1, fixtures únicos, docs en PHASE-10.8-TEST-ISOLATION-AND-REGRESSION-REPORT.md |
+| PH10.2 | Portal del paciente UX/UI — correcciones y mejoras | Media | PHASE 10 | Completado (API base URL, health check cards, module navigation) |
+| PH10.3 | Panel administrativo UX/UI — correcciones y mejoras | Media | PHASE 10 | Completado (sidebar cleaned, conversation routes + types) |
+| PH10.4 | Seguridad y pre-prod readiness — controles críticos | Crítica | PHASE 10 | Implementado (tenant isolation, IDOR protection, rate limiting, RED/YELLOW/GREEN) |
+| PH10.5 | Observabilidad — health checks, logging, métricas | Alta | PHASE 10 | Implementado (/api/health, /api/health/db, /api/health/redis, Pino structured logging) |
+| PH10.6 | Regresión + Prisma validate/generate — quality gates | Crítica | PHASE 10 | Completado (typecheck, lint, prisma validate, web build, admin build OK) |
+| PH10.7 | Rediseño UX premium del portal público (Dr. Humberto personaje SVG con 7 estados, glassmorphism, parallax, animaciones sutiles, docs/HEALTHMEX-PREMIUM-UX-REDESIGN.md) | Media | PHASE 10 | Completado (build, typecheck, lint, tests GREEN) |
 

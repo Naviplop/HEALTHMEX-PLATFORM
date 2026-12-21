@@ -12,6 +12,9 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "dev:all": "powershell -ExecutionPolicy Bypass -File .\\scripts\\start-healthmex.ps1",
+    "stop:all": "powershell -ExecutionPolicy Bypass -File .\\scripts\\stop-healthmex.ps1",
+    "health:check": "powershell -Command \"$ports = @(3001, 5174, 5175, 5433, 6380); foreach ($p in $ports) { try { $c = New-Object System.Net.Sockets.TcpClient; $ar = $c.BeginConnect('127.0.0.1', $p, $null, $null); $ar.AsyncWaitHandle.WaitOne(500, $false); if ($c.Connected) { Write-Host \"Port ${p}: OK\" -ForegroundColor Green; $c.Close() } else { Write-Host \"Port ${p}: FAIL\" -ForegroundColor Red; $c.Close() } } catch { Write-Host \"Port ${p}: FAIL\" -ForegroundColor Red } }\"",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
@@ -22,6 +25,7 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\""
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@repo/config-eslint": "workspace:*",
     "@repo/config-typescript": "workspace:*",
     "@typescript-eslint/eslint-plugin": "^8.18.0",

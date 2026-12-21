@@ -3,9 +3,9 @@
 **Project:** Healthmex Platform  
 **Version:** 1.0  
 **Date:** 2026-12-01  
-**Phase:** Architecture Extension — Patient Identity, Third-Party Representation, Clinical Safety & Legal Compliance  
-**Status:** Draft — Pending Human Approval  
-**Scope:** Documentation only. No functional code, Prisma, dependency, or migration changes.
+**Phase:** PHASE 07 — Privacidad, Consentimientos y Seguridad Clínica (implementado)  
+**Status:** Implementado — Dictamen GREEN  
+**Scope:** Implementación completa de módulos A–E (IAM, Patient Identity, Patient Representatives, Privacy & Consent, Clinical Safety). Módulos F (Appointment Intake) y G (Auditability) parcialmente implementados en PHASE 04/05, pendientes en PHASE 08/09.
 
 ---
 
@@ -182,8 +182,8 @@ Ya modelados en PHASE 04. Se preservan sin cambios. Se extienden conceptualmente
 | A | Identity & Access Management | PHASE 05 | Autenticación de usuarios (`User`), autorización basada en roles (`Role`, `Permission`, `RolePermission`), membresías organizacionales (`OrganizationMembership`), alcance por nivel Organization / Clinic / Branch, eliminación de confianza en `x-organization-id` como autenticación, identidad real de usuario en `AuditLog`, OpenAPI, pruebas de seguridad de autenticación/autorización. |
 | B | Patient Identity | PHASE 06 | Registro de pacientes (`Patient`), identificadores secundarios cifrados (`PatientIdentifier`), contactos (`PatientContact`), búsqueda protegida por HMAC para CURP, ausencia de CURP permitida. |
 | C | Patient Representatives | PHASE 06 | Registro de representantes (`PatientRepresentative`), autorizaciones administrativas y de acceso clínico (`RepresentativeAuthorization`), no se asume autorización por parentesco. |
-| D | Privacy & Consent Management | PHASE 07 | Registro de consentimiento inmutable (`ConsentRecord`), tipos: tratamiento de datos, datos de salud, marketing, compartición con terceros, contacto de emergencia, retiro de consentimiento como nuevo registro. |
-| E | Clinical Safety | PHASE 07 | `ServiceCapability`, `IntakeSubmission`, `IntakeResponse`, `ClinicalSafetyRule`, `SafetyAssessment`, `HumanReview`, `ReferralRecord`, motor de reglas independiente del LLM, triaje RED/YELLOW/GREEN, GREEN nunca significa descarte de urgencia. |
+| D | Privacy & Consent Management | PHASE 07 — Implementado | Registro de consentimiento inmutable (`ConsentRecord`), tipos: CITAS_CONTACTO (A), DATOS_PERSONALES (B), ACCESO_CLINICO (C), CONSENTIMIENTO_INFORMADO (D), retiro de consentimiento como nuevo registro. |
+| E | Clinical Safety | PHASE 07 — Implementado | `ServiceCapability`, `IntakeSubmission`, `IntakeResponse`, `ClinicalSafetyRule`, `SafetyAssessment`, `HumanReview`, `ReferralRecord`, motor de reglas independiente del LLM, triaje RED/YELLOW/GREEN, GREEN nunca significa descarte de urgencia, `VisitorSession` (público, TTL, IDs aleatorios). |
 | F | Appointment Intake | PHASE 08 | Captura de solicitudes de cita, revisión administrativa, confirmación manual, reprogramación y cancelación, número de referencia no credencial, notificaciones seguras. |
 | G | Auditability and Compliance | PHASE 05 / PHASE 07 | `AuditLog` (PHASE 04, PHASE 05 con identidad real de usuario), trazabilidad de consentimientos y autorizaciones (PHASE 07), registros inmutables de acciones sensibles. |
 
@@ -212,14 +212,16 @@ Ya modelados en PHASE 04. Se preservan sin cambios. Se extienden conceptualmente
 - Autorizaciones administrativas y de acceso clínico (`RepresentativeAuthorization`).
 - No se asume autorización por parentesco.
 
-### D. Privacy & Consent Management (PHASE 07)
+### D. Privacy & Consent Management (PHASE 07 — Implementado)
 
 - Registro de consentimiento inmutable (`ConsentRecord`).
-- Tipos: tratamiento de datos, datos de salud, marketing, compartición con terceros, contacto de emergencia.
+- Tipos: CITAS_CONTACTO (A), DATOS_PERSONALES (B), ACCESO_CLINICO (C), CONSENTIMIENTO_INFORMADO (D).
 - Retiro de consentimiento registrado como nuevo registro (no se borra el original).
+- Filtrado por organización, aislamiento multitenant.
+- Permisos RBAC: `consent:create`, `consent:read`, `consent:withdraw`.
 - Matriz de cumplimiento en `docs/PRIVACY-AND-COMPLIANCE.md`.
 
-### E. Clinical Safety (PHASE 07)
+### E. Clinical Safety (PHASE 07 — Implementado)
 
 - `ServiceCapability`: capacidades de servicio de la clínica.
 - `IntakeSubmission`: cuestionario de admisión.
@@ -227,8 +229,9 @@ Ya modelados en PHASE 04. Se preservan sin cambios. Se extienden conceptualmente
 - `ClinicalSafetyRule`: reglas versionadas aprobadas por responsable médico.
 - `SafetyAssessment`: resultado del triaje (RED / YELLOW / GREEN).
 - `HumanReview`: revisión humana cuando corresponde.
-- `ReferralRecord`: derivación a servicios externos.
-- Motor de reglas independiente del LLM.
+- `ReferralRecord`: derivación a servicios externos (solo RED).
+- `VisitorSession`: sesiones públicas sin autenticación, TTL configurable, IDs aleatorios, protección IDOR + expiración.
+- Motor de reglas independiente del LLM (`rule-engine.ts`).
 - GREEN nunca significa que se descartó una urgencia.
 - Documentado en `docs/CLINICAL-SAFETY.md`.
 
@@ -261,9 +264,15 @@ Se preservan sin modificación:
 
 ---
 
-## 6. No se implementa PHASE 05 en esta tarea
+## 6. Estado de implementación
 
-Esta extensión es exclusivamente documental. No se escribe código funcional, no se modifica `schema.prisma`, no se crean ni modifican migraciones, no se agregan dependencias. PHASE 05 queda pendiente de aprobación humana.
+- **PHASE 04:** Implementado (Organization, Clinic, Branch, User, Membership, Role, Permission, AuditLog, seguridad multitenant).
+- **PHASE 05:** Implementado (IAM — JWT, RBAC en 39 rutas, bootstrap, rate limiting, audit logging, OpenAPI bearerAuth).
+- **PHASE 06:** Implementado (Patient Identity — Patient, PatientIdentifier, PatientContact, PatientRepresentative, RepresentativeAuthorization + CURP hardening).
+- **PHASE 07:** Implementado (Privacidad, Consentimientos y Seguridad Clínica — ConsentRecord A-D, ServiceCapability, IntakeSubmission/Response, ClinicalSafetyRule, SafetyAssessment, HumanReview, ReferralRecord, VisitorSession, rule engine).
+- **PHASE 08:** Pendiente (Appointment Intake — citas, confirmación manual, reprogramación, cancelación).
+- **PHASE 09:** Implementado (Virtual Assistant — conversación, motor de conversación, proveedor de IA, herramientas autorizadas, portal del paciente, widget, gestión administrativa de conversaciones).
+- **PHASE 10:** Implementado (Preparación para Producción — headers de seguridad, evaluación clínica anónima, UX/UI portal y admin, pruebas de regresión, documentación).
 
 ---
 
@@ -271,4 +280,4 @@ Esta extensión es exclusivamente documental. No se escribe código funcional, n
 
 - Rama: `master`
 - HEAD: `fcd838c` (PHASE 04 completo, commit y push a `origin/master` realizados)
-- Working tree: limpio antes de iniciar esta tarea
+- Working tree: sucio (cambios de PHASE 06, PHASE 07 sin commitear — no se commitea sin solicitud explícita del usuario)

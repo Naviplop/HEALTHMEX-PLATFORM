@@ -1,4 +1,4 @@
-const requiredEnv = ["DATABASE_URL", "REDIS_URL"];
+const requiredEnv = ["DATABASE_URL", "REDIS_URL", "JWT_SECRET", "CURP_ENCRYPTION_KEY", "CURP_HMAC_KEY"];
 
 export function validateEnv(): void {
   const missing = requiredEnv.filter((key) => !process.env[key]);
@@ -27,6 +27,9 @@ export const config = {
   databaseUrl: getRequiredEnv("DATABASE_URL"),
   redisUrl: getRequiredEnv("REDIS_URL"),
   redisPassword: getEnv("REDIS_PASSWORD") ?? undefined,
+  jwtSecret: getRequiredEnv("JWT_SECRET"),
+  curpEncryptionKey: getRequiredEnv("CURP_ENCRYPTION_KEY"),
+  curpHmacKey: getRequiredEnv("CURP_HMAC_KEY"),
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: Number(process.env.PORT) || 3001,
   host: process.env.HOST ?? "0.0.0.0",

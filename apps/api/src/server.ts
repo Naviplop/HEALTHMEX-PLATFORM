@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { buildApp, prisma } from "./index.js";
 import { closeRedisClient } from "./infrastructure/redis.js";
 
